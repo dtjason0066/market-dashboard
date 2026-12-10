@@ -1,0 +1,2496 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="XxfUSwRpNtEX1KbikeNvJB">
+<head data-page-node-id="cEORLUesmDgR4TxIfUZqfv">
+<meta charset="UTF-8" data-page-node-id="aOnACNqLsPGFTuEGT4kd4s">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" data-page-node-id="vbVP7BTIKgovkcEyDXyV7W">
+<title>行情驾驶舱</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+:root {
+  --bg: #0d1117;
+  --sidebar: #161b22;
+  --card: #1c2128;
+  --border: #30363d;
+  --text: #e6edf3;
+  --text2: #8b949e;
+  --red: #f85149;
+  --green: #3fb950;
+  --blue: #58a6ff;
+  --yellow: #d29922;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 13px; display: flex; min-height: 100vh; }
+.sidebar { width: 180px; background: var(--sidebar); border-right: 1px solid var(--border); padding: 16px 0; flex-shrink: 0; }
+.sidebar-title { padding: 8px 16px 16px; font-size: 15px; font-weight: 600; color: var(--blue); }
+.nav-item { padding: 10px 16px; cursor: pointer; color: var(--text2); transition: all .15s; display: flex; align-items: center; gap: 8px; }
+.nav-item:hover { background: rgba(88,166,255,.1); color: var(--text); }
+.nav-item.active { background: rgba(88,166,255,.15); color: var(--blue); border-left: 3px solid var(--blue); }
+.nav-icon { width: 16px; height: 16px; opacity: .7; }
+.main { flex: 1; overflow-y: auto; }
+.header { background: var(--sidebar); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; }
+.live-badge { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--green); }
+.live-dot { width: 6px; height: 6px; background: var(--green); border-radius: 50%; animation: blink 1.5s infinite; }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:.3} }
+.content { padding: 20px; }
+.section { margin-bottom: 24px; }
+.section-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; padding-left: 10px; border-left: 3px solid var(--blue); }
+.heatmap-mode.active { background: rgba(88,166,255,0.16); border-color: var(--blue); color: var(--blue); }
+.auto-chip { font-size: 11px; padding: 2px 9px; border-radius: 10px; border: 1px solid var(--border); color: var(--text2); white-space: nowrap; }
+.auto-chip.on { color: var(--green); border-color: rgba(63,185,80,0.45); background: rgba(63,185,80,0.10); }
+.auto-chip.off { color: var(--text2); background: rgba(139,148,158,0.08); }
+.grid { display: grid; gap: 16px; }
+.grid-2 { grid-template-columns: 1fr 1fr; }
+.grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
+.grid-5 { grid-template-columns: repeat(5, 1fr); }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+.chart { width: 100%; height: 240px; }
+.chart-lg { height: 320px; }
+/* 热力图容器：figcaption 式提示层独立于 canvas，绝不遮挡/清空已绘制的方块 */
+.heatmap-wrap { position: relative; }
+.heatmap-hint {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--text2); font-size: 13px; background: transparent; pointer-events: none;
+}
+.quote-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.quote-row:last-child { border-bottom: none; }
+.quote-name { color: var(--text2); font-size: 12px; }
+.quote-price { font-size: 16px; font-weight: 600; }
+.quote-chg { font-size: 12px; }
+.up { color: var(--red); }
+.down { color: var(--green); }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; margin-right: 4px; }
+.tag-blue { background: rgba(88,166,255,.15); color: var(--blue); }
+.tag-green { background: rgba(63,185,80,.15); color: var(--green); }
+.tag-yellow { background: rgba(210,153,34,.15); color: var(--yellow); }
+.tag-red { background: rgba(248,81,73,.15); color: var(--red); }
+.btn { padding: 6px 14px; border-radius: 4px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; font-size: 12px; }
+.btn:hover { background: var(--border); }
+.btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+.btn-primary:hover { background: #1f6feb; }
+input,textarea,select { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 4px; font-size: 13px; }
+input:focus,textarea:focus,select:focus { outline: none; border-color: var(--blue); }
+textarea { width: 100%; min-height: 120px; resize: vertical; }
+.tab-bar { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+.tab { padding: 6px 14px; cursor: pointer; color: var(--text2); border-radius: 4px; }
+.tab:hover { background: rgba(88,166,255,.1); color: var(--text); }
+.tab.active { background: rgba(88,166,255,.15); color: var(--blue); }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th,td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+th { color: var(--text2); font-weight: 500; font-size: 12px; }
+td { font-size: 13px; }
+.loading { color: var(--text2); text-align: center; padding: 40px; }
+.error { color: var(--red); text-align: center; padding: 20px; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 100; }
+.modal-overlay.show { display: flex; }
+.modal { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 24px; max-width: 500px; width: 90%; }
+.modal h3 { margin-bottom: 16px; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; margin-right: 6px; }
+.trend-line { height: 40px; margin-top: 8px; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ===== 国内主要指数行情滚动条 ===== */
+.ticker-bar {
+  position: sticky; top: 0; z-index: 30;
+  background: #12171e;
+  border-bottom: 1px solid var(--border);
+  height: 38px; overflow: hidden;
+}
+.ticker-track {
+  display: flex; width: max-content;
+  animation: tickerScroll 55s linear infinite;
+  will-change: transform;
+}
+.ticker-bar:hover .ticker-track { animation-play-state: paused; }
+.ticker-group { display: flex; }
+.ticker-item {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 38px; padding: 0 18px;
+  border-right: 1px solid var(--border);
+  font-size: 12px; white-space: nowrap;
+}
+.tk-name { color: var(--text2); }
+.tk-price { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tk-chg { font-size: 11px; font-variant-numeric: tabular-nums; opacity: .9; }
+@keyframes tickerScroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* ===== 响应式：平板 / 手机 ===== */
+@media (max-width: 1100px) {
+  .grid-5 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 900px) {
+  html { -webkit-text-size-adjust: 100%; }
+  body { flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+
+  /* 左侧栏 → 顶部横向导航，滚动时吸顶 */
+  .sidebar {
+    width: 100%; display: flex; align-items: stretch;
+    padding: 0; border-right: none; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 50;
+    background: var(--sidebar);
+    overflow-x: auto; overflow-y: hidden;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .sidebar::-webkit-scrollbar { display: none; }
+  .sidebar-title { display: none; }
+  .nav-item {
+    flex: 1 0 auto; justify-content: center;
+    padding: 11px 10px; font-size: 12px; gap: 4px;
+    white-space: nowrap; border-left: none !important;
+    border-bottom: 2px solid transparent;
+  }
+  .nav-item.active { border-left: none !important; border-bottom-color: var(--blue); }
+  .nav-icon { width: 14px; height: 14px; }
+
+  /* 手机上交给 body 自然滚动，避免内层容器滚动发涩 */
+  .main { overflow: visible; }
+  .header { padding: 8px 12px; gap: 8px; flex-wrap: wrap; }
+  .header > div { gap: 8px !important; }
+  .auto-chip { font-size: 10px; padding: 1px 7px; }
+  #lastUpdate { font-size: 11px; }
+  .header .btn { padding: 5px 10px; font-size: 12px; }
+
+  /* 滚动条不再吸顶，省一行高度 */
+  .ticker-bar { position: static; height: 34px; }
+  .ticker-item { height: 34px; padding: 0 12px; font-size: 11px; }
+
+  .content { padding: 12px; }
+  .section { margin-bottom: 16px; }
+  .section-title { font-size: 13px; margin-bottom: 8px; padding-left: 8px; flex-wrap: wrap; gap: 6px; }
+
+  .grid { gap: 10px; }
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .grid-5 { grid-template-columns: repeat(3, 1fr); }
+  .card { padding: 12px; }
+
+  .quote-row { padding: 8px 0; }
+  .quote-price { font-size: 15px; }
+  .quote-name, .quote-chg { font-size: 11px; }
+
+  /* 热力图：手机上纵向空间宝贵，调矮；标签阈值交给 JS 按容器宽度自适应 */
+  #chartHeatmap { height: 360px !important; }
+  .heatmap-hint { font-size: 12px; }
+
+  /* iOS 上输入框字号 <16px 会在聚焦时自动放大整个页面，这里统一顶到 16px */
+  input, textarea, select { font-size: 16px; }
+
+  table th, table td { padding: 8px; font-size: 12px; }
+  .tab-bar { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .tab { white-space: nowrap; }
+
+  /* 标的研究的搜索行：输入框独占一行，按钮并排 */
+  .research-bar { flex-wrap: wrap; gap: 8px !important; }
+  .research-bar input { flex: 1 1 100%; width: 100% !important; }
+  .research-bar .btn { flex: 1 1 auto; }
+
+  /* 标题右侧的操作组（复盘按钮、心得筛选）：从右浮动改为整行换行 */
+  .title-actions {
+    float: none !important; display: flex; flex-wrap: wrap; gap: 6px;
+    width: 100%; margin-top: 8px;
+  }
+  .title-actions select, .title-actions input { flex: 1 1 110px; width: auto !important; }
+  .title-actions .btn { flex: 0 0 auto; }
+
+  .modal { padding: 16px; max-height: 88vh; overflow-y: auto; }
+  .modal input, .modal select, .modal textarea { width: 100% !important; margin-left: 0 !important; }
+  .modal label { display: block; margin-bottom: 4px; }
+  textarea { min-height: 96px; }
+}
+
+@media (max-width: 600px) {
+  .grid-5 { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* 手机横屏：屏幕很矮，热力图别占满整屏 */
+@media (max-height: 540px) and (orientation: landscape) {
+  #chartHeatmap { height: 240px !important; }
+  .section { margin-bottom: 12px; }
+  .header { padding: 6px 12px; }
+}
+
+@media (max-width: 400px) {
+  .nav-item { padding: 10px 6px; font-size: 11px; }
+  .nav-icon { display: none; }
+  .content { padding: 10px; }
+  .section-title { font-size: 12px; }
+  #chartHeatmap { height: 330px !important; }
+}
+</style>
+</head>
+<body data-page-node-id="YXrQPc50wTCfSYDMVH86op">
+<div class="sidebar" data-page-node-id="yqZBTiZ0OBGuFeIcpXhFCc">
+  <div class="sidebar-title" data-page-node-id="pOgoBI7mO4p89S2C2Fwg39">📊 行情驾驶舱</div>
+  <div class="nav-item active" data-view="overview" onclick="switchView('overview')" data-page-node-id="ibhMXHggPpAf8aHgSq5M48">
+    <span class="nav-icon" data-page-node-id="7Rpqm42PP3DQcou1lP85BL">🏠</span> 工作台总览
+  </div>
+  <div class="nav-item" data-view="review" onclick="switchView('review')" data-page-node-id="ACiqPRGuskwnS1bOVxYNYj">
+    <span class="nav-icon" data-page-node-id="W59W7ufQVpZMQlgAVu861c">📝</span> 每日复盘
+  </div>
+  <div class="nav-item" data-view="research" onclick="switchView('research')" data-page-node-id="1noT7DuVIMB6r9l6ljL0vI">
+    <span class="nav-icon" data-page-node-id="alnNoyQvRzGX5GDwxTzQ0i">🔍</span> 标的研究
+  </div>
+  <div class="nav-item" data-view="notes" onclick="switchView('notes')" data-page-node-id="6eJ130OauBW2zOsByPYYSt">
+    <span class="nav-icon" data-page-node-id="BC7xU0bvj8jQkEXHXvadBH">💡</span> 研究心得
+  </div>
+</div>
+<div class="main" data-page-node-id="xZefzEKgW3K5YuhlBcjzq8">
+  <div class="header" data-page-node-id="xeybdY456unr452Xki5BOW">
+    <div style="display:flex;align-items:center;gap:12px;" data-page-node-id="j8awWnP0v0iO4ZnAFZxl0H">
+      <div class="live-badge" data-page-node-id="uEBuQ3E1CrLDDlBzi9IEhE"><div class="live-dot" id="liveDot" data-page-node-id="ds4RlADsdY2AEfDgUWa8jD"></div><span id="liveText" data-page-node-id="oFjbZdM3mPqDcXUbrnAo8p">LIVE</span></div>
+      <div id="autoStatus" class="auto-chip" data-page-node-id="EXiqkmScICSF0YrieRyrKh"></div>
+      <div id="dataStatus" style="display:none;color:var(--yellow);font-size:12px;" data-page-node-id="tGl4XRaViR7cIfiTpHW3Xf"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;" data-page-node-id="C7wdnaw6GjqVWDYPGMbrvK">
+      <div id="lastUpdate" style="color:var(--text2);font-size:12px;" data-page-node-id="zG7pDgDnC4gR2w2fLvEaga">--</div>
+      <button class="btn" onclick="refreshAll(true)" data-page-node-id="2niwn0BASSXxvVPjC97zLD">🔄 刷新</button>
+    </div>
+  </div>
+
+  <!-- 国内主要指数行情滚动条 -->
+  <div class="ticker-bar" data-page-node-id="LPHxPRYO8w8xkgfFoZrTlB"><div class="ticker-track" id="tickerTrack" data-page-node-id="F72eV3eCTrcB3ea7uvZdUh"></div></div>
+  
+  <!-- 总览 -->
+  <div class="content" id="view-overview" data-page-node-id="b5FErU9LXJjfGG6ZHDKNgL">
+    <div class="section" data-page-node-id="1TFv4fPyywfm7GjeHCjwQc">
+      <div class="section-title" data-page-node-id="AhrLNzxyxfGOFCrQahgDEh">主要市场指数</div>
+      <div class="grid grid-5" id="indexGrid" data-page-node-id="yHVVECK2jRi7TU76nDRfD7"></div>
+    </div>
+    <div class="section" data-page-node-id="Om1wbq4TkjW5waJzCYWt9j">
+      <div class="section-title" style="display:flex;align-items:center;justify-content:space-between;" data-page-node-id="mQRtan07r3csKOsAJlqRz7">
+        <span data-page-node-id="nnBGNnepl6wbN5GWdGYNKh">市场宽度 · 涨跌家数 / 涨跌停家数</span>
+        <span style="font-weight:400;font-size:11px;color:var(--text2);padding-right:2px;" id="breadthStamp" data-page-node-id="1u9lgDTHSeNXGO8777L9Bu">--</span>
+      </div>
+      <div class="grid grid-2" data-page-node-id="hmA9qR0PFRUQcHQRggo3Tn">
+        <div class="card" style="border-left:3px solid var(--red);" data-page-node-id="TEjB2Dz5idsRw6rKLrpZpc">
+          <div class="section-title" style="border-left:none;padding-left:0;" data-page-node-id="Gor5HmWlOvxuFdbQgZAhSQ">涨跌家数</div>
+          <div id="breadthBox" data-page-node-id="OiSnYWcHwlzRETICAoA8Ik"><div class="loading" data-page-node-id="t9eIRXjsFlXhoe86VI1rV9">加载中…</div></div>
+        </div>
+        <div class="card" style="border-left:3px solid var(--green);" data-page-node-id="RD62AwDAyjwkaXQm2pAW1l">
+          <div class="section-title" style="border-left:none;padding-left:0;" data-page-node-id="T2NWBB7pTvJkvD68qunYSa">涨跌停家数</div>
+          <div id="limitBox" data-page-node-id="2JeeYT6MWIqGpPpdWTNry3"><div class="loading" data-page-node-id="NSJxDtIcDmyZaGbfNdzwFJ">加载中…</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="section" data-page-node-id="tfg79godP5tM9wnGQeKIDX">
+      <div class="section-title" style="display:flex;align-items:center;justify-content:space-between;" data-page-node-id="6tnYEd77bJhcQjhmFiBpRp">
+        <span data-page-node-id="xKjdiOUf6TnHaZK2tw9XC3">A股行业板块热力图</span>
+        <span style="display:flex;gap:6px;font-weight:400;padding-right:2px;" data-page-node-id="kDsZLL9UKHOwYNKZRFBixu">
+          <button class="btn heatmap-mode active" data-mode="pct" onclick="setHeatmapArea('pct')" style="padding:3px 10px;font-size:11px;" data-page-node-id="iBVLBxLMuP60OOZGsxe0XN">面积 = 涨跌幅</button>
+          <button class="btn heatmap-mode" data-mode="amount" onclick="setHeatmapArea('amount')" style="padding:3px 10px;font-size:11px;" data-page-node-id="zJOlsK3Nku8FtZgusFU5m0">面积 = 成交额</button>
+        </span>
+      </div>
+      <div class="card" data-page-node-id="WjJRFzes791rObLpwZDNAj">
+        <div class="heatmap-wrap" data-page-node-id="mDmfsIzMwSppdedvMh1GDp">
+          <div id="chartHeatmap" class="chart chart-lg" style="height:520px;" data-page-node-id="BOEq2b3wZoazkGPEMWTjX3"></div>
+          <div id="heatmapHint" class="heatmap-hint" style="display:none;" data-page-node-id="TEPKTriVkcpOw3sRV8GuBS">行业板块数据加载中…</div>
+        </div>
+      </div>
+    </div>
+    <div class="section grid grid-2" data-page-node-id="thxsmAxFZCvCsy9MKRNyPs">
+      <div class="card" data-page-node-id="H8L0FNAab60yx8oSUrqOH5">
+        <div class="section-title" data-page-node-id="ZX5s6Yq7VU9T9bxhL9udoX">涨幅榜 TOP5</div>
+        <div id="topGainers" data-page-node-id="v4LfbAaox6NdpZqBYOVlsJ"></div>
+      </div>
+      <div class="card" data-page-node-id="wFBYHHajCWE6L7k34fNLcT">
+        <div class="section-title" data-page-node-id="Fxv0lCiUYGttxPfIVnrEsO">跌幅榜 TOP5</div>
+        <div id="topLosers" data-page-node-id="vz5JEsYckUE4HEbMeP8lG9"></div>
+      </div>
+    </div>
+    <div class="section grid grid-2" data-page-node-id="CpaN7bSeZ0Al4Z27zsd5JA">
+      <div class="card" data-page-node-id="RfsGyzXD6V7zaYHeOdB91B">
+        <div class="section-title" data-page-node-id="ykaH0IW1mxt1339wfKkMDF">成交额最大 TOP5</div>
+        <div id="topVolume" data-page-node-id="VyYI9ZdH642W5XZgvi9Jaw"></div>
+      </div>
+      <div class="card" data-page-node-id="qcwV0UgjNMDjS5eXzEhDpu">
+        <div class="section-title" data-page-node-id="BDnFWn2otLtjrhndluGO2L">成交额最小 TOP5</div>
+        <div id="lowVolume" data-page-node-id="al715uhxH7hv0IcUi4FjS8"></div>
+      </div>
+    </div>
+    <div class="section grid grid-2" data-page-node-id="Hp6zVntJlkCIxlOaZiMaSJ">
+      <div class="card" data-page-node-id="Ya8AO49LpzAAsX3guqHKYF">
+        <div class="section-title" data-page-node-id="PqGiDYiFmVm1Ex4NeRyRcM">重要参考指标</div>
+        <div id="chartIndicators" data-page-node-id="imzL9OP0JVgFsrBGJY7QCE"></div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 每日复盘 -->
+  <div class="content" id="view-review" style="display:none" data-page-node-id="2h0wzPJMBgIaVJXvKRbpS9">
+    <div class="section" data-page-node-id="oq4l6Z7jUoHgep6KMNGGTV">
+      <div class="section-title" data-page-node-id="D77KqYggSEkACBHtO4U7EB">
+        市场行情复盘
+        <span class="title-actions" style="float:right;" data-page-node-id="pFSw21LqP46oDRclwaawiG">
+          <button class="btn btn-primary" onclick="generateReview()" data-page-node-id="t8FvKxILqsieQJ0hX3a5Af">📋 生成复盘</button>
+          <button class="btn" onclick="copyReview()" data-page-node-id="84sJr0AJ7ByFyUijKDYHNO">📤 复制</button>
+          <button class="btn" onclick="downloadReview()" data-page-node-id="FwAR5ocyQ1G2sfSrUHxA7V">⬇ 下载Markdown</button>
+        </span>
+      </div>
+      <div class="card" data-page-node-id="DHBTDVpBAY28rRM1yomMsL">
+        <pre id="reviewContent" style="white-space:pre-wrap;font-family:inherit;color:var(--text);min-height:200px;" data-page-node-id="zSXBT9C8JA4JNxlimsYMpK">点击"生成复盘"按钮...</pre>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 标的研究 -->
+  <div class="content" id="view-research" style="display:none" data-page-node-id="Ggudoo6ykiobrWL3H8C24G">
+    <div class="section" data-page-node-id="khEbOYDKxyZWNlodZeeHIr">
+      <div class="section-title" data-page-node-id="qssHlDCLCTXEBQmaBuSIni">标的研究</div>
+      <div class="card" data-page-node-id="SCvhGrEzGw6Pg23AOyGD6l">
+        <div class="research-bar" style="display:flex;gap:12px;margin-bottom:16px;" data-page-node-id="N5MwH8bg6hrcaSqHIF05JN">
+          <input type="text" id="researchCode" placeholder="输入股票代码 (如: 000001)" style="width:200px;" data-page-node-id="IW3MA1X7Bun1xpWjKcziH0">
+          <button class="btn btn-primary" onclick="searchResearch()" data-page-node-id="7lpNK2y36XSHIYAXIY9ShF">🔍 查询</button>
+          <button class="btn" onclick="searchByName()" data-page-node-id="hdEFryWCyHCrEOambp8AZ5">📝 按名称搜索</button>
+        </div>
+        <div id="researchResult" data-page-node-id="6CSaI9QnSgceIpUp3coVys">
+          <div class="loading" data-page-node-id="qDRCi9XYUgwqMJFC3BfgdH">输入股票代码开始研究...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 研究心得 -->
+  <div class="content" id="view-notes" style="display:none" data-page-node-id="XkBHGHGtTKAG51CelpmMG5">
+    <div class="section" data-page-node-id="zmzu2iGItY3HsRXPUoSkQO">
+      <div class="section-title" data-page-node-id="wM5xkvw0s79vd7HEXEKWtp">
+        研究心得
+        <span class="title-actions" style="float:right;" data-page-node-id="VaMnixIGx8k30bqsDDhBtO">
+          <select id="noteTagFilter" onchange="renderNotes()" data-page-node-id="7vTciJ5Cu5dlnP3ZyDPB8Y">
+            <option value="" data-page-node-id="9NLABGCUl9Y7EwnWoU1Ajf">全部标签</option>
+            <option value="观察" data-page-node-id="s8BaIcSIgBqSM68qmJLWsC">观察</option>
+            <option value="买入" data-page-node-id="mK1di35UC2fPdVKyhZj1uv">买入</option>
+            <option value="卖出" data-page-node-id="CZAWpOxLiKhGB39mWYmDK6">卖出</option>
+            <option value="持仓" data-page-node-id="ZXtbZpZ1FWwP1gH9A20lI0">持仓</option>
+          </select>
+          <input type="text" id="noteSearch" placeholder="全文搜索" style="width:150px;" oninput="renderNotes()" data-page-node-id="CKMemXDRrnxypo1jn690En">
+          <button class="btn btn-primary" onclick="showAddNote()" data-page-node-id="k1pUnzLST1uBmio8ylKCzR">+ 新建</button>
+        </span>
+      </div>
+      <div class="card" data-page-node-id="mqoqqaj4kT6Z5cp5Ium6Z1">
+        <div id="notesList" data-page-node-id="x4nOiEI4uc1On0wHPCnloR"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 新建笔记弹窗 -->
+<div class="modal-overlay" id="noteModal" data-page-node-id="XOZiY9t2V0KW1CXWIpzPZc">
+  <div class="modal" data-page-node-id="tvtpIAVIqbEOOIYaez5Df3">
+    <h3 data-page-node-id="dcBavUCW0KjZh1CtBdUs5G">新建研究心得</h3>
+    <div style="margin-bottom:12px;" data-page-node-id="sGLjvR3XkUgGG4ZeumbjH1">
+      <label style="color:var(--text2);font-size:12px;" data-page-node-id="8mr8lSiGdZ8H3H3Fekfn9f">类型</label>
+      <select id="noteType" style="margin-left:8px;" data-page-node-id="yglyvm8eFL1dWOcyWXxkUZ">
+        <option value="note" data-page-node-id="bhG77FMeqHHxW7EDXLK05X">心得</option>
+        <option value="collect" data-page-node-id="Ngn5GB5ydYOVh2nAFEWoUa">收藏</option>
+      </select>
+    </div>
+    <div style="margin-bottom:12px;" data-page-node-id="WMJ09chr4K5eYq3Gz2u5ID">
+      <label style="color:var(--text2);font-size:12px;" data-page-node-id="ErDFzYSs9H31HMrvHmYJFh">标签</label>
+      <input type="text" id="noteTags" placeholder="逗号分隔，如：观察,半导体" style="margin-left:8px;width:200px;" data-page-node-id="vUpG9sGyhhzZLavcVN7byu">
+    </div>
+    <div style="margin-bottom:12px;" data-page-node-id="KLZ5HvegHywd8Bhd2BF0d7">
+      <label style="color:var(--text2);font-size:12px;" data-page-node-id="Lso1spwulswU7CwAxihYPU">标题</label>
+      <input type="text" id="noteTitle" placeholder="标题" style="margin-left:8px;width:100%;" data-page-node-id="OTFoObmFSWAuLOIt7BuEWW">
+    </div>
+    <div style="margin-bottom:16px;" data-page-node-id="vff51KbbQUrzxyJw6DFnCE">
+      <label style="color:var(--text2);font-size:12px;" data-page-node-id="GyeOsHpUrVwBTwwIEuTVDB">内容</label>
+      <textarea id="noteContent" placeholder="写下你的研究心得..."></textarea>
+    </div>
+    <div style="text-align:right;" data-page-node-id="mQYhzhPG0t1624GOGYioVH">
+      <button class="btn" onclick="closeNoteModal()" data-page-node-id="9doEDoOS5eB4929slZUqmW">取消</button>
+      <button class="btn btn-primary" onclick="saveNote()" data-page-node-id="sT3vPvprxBmnGLaL335gjl">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 全局状态 =====
+const STORAGE_KEY = 'market_dashboard_data';
+const NOTE_KEY = 'market_notes';
+const DB_KEY = 'market_db_records';
+
+let currentPeriod = '60d';
+let allIndices = {};
+let allSectors = [];
+let portfolioHistory = [];
+let notes = [];
+
+// ===== 数据源配置 =====
+const DATA_SOURCES = {
+  // 腾讯行情（GBK 编码，服务端返回 Access-Control-Allow-Origin: *，浏览器可直连）
+  TENCENT: 'https://qt.gtimg.cn/q=',
+  // 腾讯 K 线（JSON，UTF-8）
+  KLINE: 'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=',
+  // 腾讯 newfqkline 日K（比 fqkline 多返回成交额字段，单位万元）— 用于两市成交额环比
+  NEWFQKLINE: 'https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param=',
+  // 东财 datacenter - 融资余额（CORS 开放）
+  EASTMONEY_DC: 'https://datacenter-web.eastmoney.com/api/data/v1/get',
+  // 东财 push2ex - 涨跌分布 / 涨停池 / 跌停池（CORS 回显 Origin，浏览器可直连）
+  EASTMONEY_EX: 'https://push2ex.eastmoney.com',
+  // 东财 push2 - 实时个股/指数报价（CORS 开放）。腾讯免费港股行情延迟约15分钟，
+  // 恒生系指数用它覆盖成实时价
+  EASTMONEY_P2: 'https://push2.eastmoney.com/api/qt/stock/get',
+  // 东财 push2 - 批量行情（一次请求多只标的；日经/韩综用它取，腾讯没有这两个品种）
+  EASTMONEY_ULIST: 'https://push2.eastmoney.com/api/qt/ulist.np/get',
+  // 东财 push2his - 日K线（与 push2 不同域名/IP，直连通常可用，实测带反射 CORS 头）
+  EASTMONEY_HIS: 'https://push2his.eastmoney.com/api/qt/stock/kline/get',
+  // 东财 push2his - 当日分时（主通道）。限流按接口路径独立计算，kline 被封时它常仍可用；
+  // 且直接返回 preClose 昨收，末点价格即当前价，粒度到分钟
+  EASTMONEY_TRENDS: 'https://push2his.eastmoney.com/api/qt/stock/trends2/get',
+  // 东财 push2 - 全市场股票列表（沪深京，含ST；用于涨跌家数与同花顺口径对齐）
+  EASTMONEY_CLIST: 'https://push2.eastmoney.com/api/qt/clist/get',
+  // 同花顺 - 外汇分时（JSONP，靠 script 注入绕过跨域；回调名固定）
+  THS_FX: 'https://d.10jqka.com.cn/v6/time/wh_USDCNH/last.js'
+};
+
+// 主要指数（总览卡片）
+const INDEX_LIST = [
+  {code:'sh000001', name:'上证指数'},
+  {code:'sz399001', name:'深证成指'},
+  {code:'sz399006', name:'创业板指'},
+  {code:'sh000300', name:'沪深300'},
+  {code:'sh000688', name:'科创50'},
+  {code:'sh000905', name:'中证500'},
+  {code:'sh000852', name:'中证1000'},
+  {code:'bj899050', name:'北证50'},
+  {code:'hkHSI',    name:'恒生指数'},
+  {code:'hkHSTECH', name:'恒生科技'},
+  {code:'jpN225',   name:'日经225'},
+  {code:'krKOSPI',  name:'韩国综合'},
+  {code:'usDJI',    name:'道琼斯'},
+  {code:'usIXIC',   name:'纳斯达克'},
+  {code:'usINX',    name:'标普500'}
+];
+
+// 顶部滚动条：国内主要指数
+const TICKER_LIST = [
+  {code:'sh000001', name:'上证指数'},
+  {code:'sz399001', name:'深证成指'},
+  {code:'sz399006', name:'创业板指'},
+  {code:'sh000300', name:'沪深300'},
+  {code:'sh000016', name:'上证50'},
+  {code:'sh000905', name:'中证500'},
+  {code:'sh000852', name:'中证1000'},
+  {code:'bj899050', name:'北证50'},
+  {code:'sh000688', name:'科创50'},
+  {code:'sz399673', name:'创业板50'},
+  {code:'sh000922', name:'中证红利'},
+  {code:'sh000015', name:'红利指数'}
+];
+
+// 行业板块：采用中证/国证行业主题指数真实行情（与指数同源，浏览器端稳定可达）
+const SECTOR_LIST = [
+  {code:'sh000928', name:'能源'},
+  {code:'sh000929', name:'材料'},
+  {code:'sh000930', name:'工业'},
+  {code:'sh000931', name:'可选消费'},
+  {code:'sh000932', name:'主要消费'},
+  {code:'sh000933', name:'医药'},
+  {code:'sh000934', name:'金融'},
+  {code:'sh000935', name:'信息技术'},
+  {code:'sh000936', name:'通信'},
+  {code:'sh000937', name:'公用事业'},
+  {code:'sh000807', name:'食品饮料'},
+  {code:'sz399997', name:'白酒'},
+  {code:'sz399975', name:'证券'},
+  {code:'sh000819', name:'有色金属'},
+  {code:'sz399998', name:'煤炭'},
+  {code:'sz399808', name:'新能源'},
+  {code:'sz399811', name:'电子'},
+  {code:'sz399967', name:'军工'},
+  {code:'sz399393', name:'房地产'},
+  {code:'sh000812', name:'机械'},
+  {code:'sh000813', name:'化工'},
+  {code:'sh000827', name:'环保'},
+  {code:'sz399995', name:'基建工程'},
+  {code:'sz399813', name:'信息安全'}
+];
+
+// 商品与外汇（腾讯外盘格式，逗号分隔）
+const COMMODITY_LIST = [
+  {code:'hf_GC',  name:'纽约黄金'},
+  {code:'hf_OIL', name:'布伦特原油'},
+  {code:'hf_SI',  name:'纽约白银'},
+  {code:'hf_CL',  name:'美原油'}
+];
+
+// 利率与汇率（数据源独立：国债收益率走东财 datacenter，汇率走同花顺 JSONP）
+const RATE_LIST = [
+  {code:'cn10y',  name:'中国10年期国债', kind:'yield', dec:2},
+  {code:'us10y',  name:'美国10年期国债', kind:'yield', dec:2},
+  {code:'usdcnh', name:'美元/离岸人民币', kind:'fx',    dec:4}
+];
+
+// 数据源健康状态，用于界面提示（避免"静默空白"）
+const dataStatus = {indices: null, asia: null, sectors: null, margin: null, breadth: null, limit: null, rates: null};
+
+// 市场宽度（涨跌家数）
+const breadth = {up: 0, down: 0, flat: 0, total: 0, date: '', ts: 0};
+// 涨跌停家数
+const limitStats = {zt: 0, dt: 0, date: '', ts: 0};
+// 交易日（来自东财返回的 qdate，避免依赖本机时钟）
+let marketDate = '';
+
+// ===== 市场宽度：涨跌家数 =====
+// 主源：东财 clist 全市场逐股统计（沪深京，含ST，与同花顺/东财行情软件口径一致）
+// 备源：ZDFenBu 涨跌分布（不含ST，约少200家）；同时用它的 qdate 充当交易日
+let clistTs = 0;   // clist 全量分页较重，60 秒内复用
+async function loadBreadth() {
+  // 1) ZDFenBu：拿交易日 qdate + 兜底家数（接口轻、稳定）
+  let fbOk = false;
+  try {
+    const url = DATA_SOURCES.EASTMONEY_EX +
+      '/getTopicZDFenBu?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt&_=' + Date.now();
+    const resp = await fetch(url, {cache: 'no-store'});
+    const json = await resp.json();
+    const data = json?.data;
+    if (!data || !Array.isArray(data.fenbu)) throw new Error('无涨跌分布数据');
+
+    let up = 0, down = 0, flat = 0;
+    for (const item of data.fenbu) {
+      for (const k in item) {
+        const key = Number(k);
+        const v = Number(item[k]) || 0;
+        if (key > 0) up += v;
+        else if (key < 0) down += v;
+        else flat += v;
+      }
+    }
+    if (up + down + flat === 0) throw new Error('家数全为 0');
+
+    if (!marketDate && data.qdate) marketDate = String(data.qdate);
+    if (!breadth.date && data.qdate) breadth.date = String(data.qdate);
+    if (Date.now() - clistTs > 60000) {   // clist 刚成功过就别用兜底数覆盖
+      breadth.up = up;
+      breadth.down = down;
+      breadth.flat = flat;
+      breadth.total = up + down + flat;
+      breadth.exSt = true;
+      breadth.ts = Date.now();
+      dataStatus.breadth = true;
+      if (breadth.date) marketDate = breadth.date;   // 用市场自己的交易日，不信本机时钟
+    }
+    fbOk = true;
+  } catch (e) {
+    console.warn('加载涨跌分布(兜底)失败:', e);
+  }
+
+  // 2) clist 全市场逐股统计（含ST，主源）；60 秒缓存，失败静默保留兜底数
+  if (Date.now() - clistTs > 60000) {
+    try {
+      const fs = encodeURIComponent('m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23,m:0+t:81+s:2048');
+      let up = 0, down = 0, flat = 0, total = null, got = 0, page = 1;
+      for (; page <= 15; page++) {
+        const url = DATA_SOURCES.EASTMONEY_CLIST +
+          `?pn=${page}&pz=500&po=1&np=1&fltt=2&invt=2&fid=f3&fs=${fs}&fields=f3&_=` + Date.now();
+        const resp = await fetch(url, {cache: 'no-store'});
+        const json = await resp.json();
+        const d = json?.data;
+        if (!d || !Array.isArray(d.diff)) throw new Error('clist 无数据');
+        if (total == null) total = d.total || 0;
+        for (const v of d.diff) {
+          const c = v.f3;
+          if (typeof c !== 'number') continue;
+          if (c > 0) up++; else if (c < 0) down++; else flat++;
+        }
+        got = up + down + flat;
+        if (total && got >= total) break;
+      }
+      if (got > 0 && total && got >= total) {
+        breadth.up = up;
+        breadth.down = down;
+        breadth.flat = flat;
+        breadth.total = got;
+        breadth.exSt = false;
+        breadth.ts = Date.now();
+        dataStatus.breadth = true;
+        clistTs = Date.now();
+      }
+    } catch (e) {
+      console.warn('加载全市场涨跌家数(clist)失败, 用涨跌分布兜底:', e);
+    }
+  }
+  if (!fbOk && dataStatus.breadth !== true) dataStatus.breadth = false;
+}
+
+// ===== 涨跌停家数（东财涨停池/跌停池，tc 字段即家数）=====
+async function loadLimitStats() {
+  if (!marketDate) return;   // 等第一次涨跌分布回来拿到交易日
+  // 涨跌停变化比价格慢，10 秒内复用，减少接口压力
+  if (limitStats.date === marketDate && Date.now() - limitStats.ts < 10000) return;
+
+  const q = '?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt&Pageindex=0&pagesize=1&date=' + marketDate;
+  try {
+    const [zt, dt] = await Promise.all([
+      fetch(DATA_SOURCES.EASTMONEY_EX + '/getTopicZTPool' + q + '&sort=fbt%3Aasc', {cache: 'no-store'})
+        .then(r => r.json()).catch(() => null),
+      fetch(DATA_SOURCES.EASTMONEY_EX + '/getTopicDTPool' + q + '&sort=fund%3Aasc', {cache: 'no-store'})
+        .then(r => r.json()).catch(() => null)
+    ]);
+    const ztN = zt?.data?.tc;
+    const dtN = dt?.data?.tc;
+    if (ztN == null && dtN == null) throw new Error('涨跌停池无数据');
+
+    limitStats.zt = Number(ztN) || 0;
+    limitStats.dt = Number(dtN) || 0;
+    limitStats.date = marketDate;
+    limitStats.ts = Date.now();
+    dataStatus.limit = true;
+  } catch (e) {
+    console.warn('加载涨跌停家数失败:', e);
+    dataStatus.limit = false;
+  }
+}
+
+// ===== 利率与汇率：中美国债收益率 + 离岸人民币 =====
+// 国债收益率是日频数据，10 分钟缓存即可；汇率盘中会动，10 秒
+const RATE_CACHE = {yieldsTs: 0, fxTs: 0};
+const YIELD_TTL = 10 * 60 * 1000;
+const FX_TTL    = 10 * 1000;
+
+async function loadRates() {
+  await Promise.allSettled([loadTreasuryYields(), loadOffshoreCNH()]);
+}
+
+// 东财 datacenter 的全球国债收益率表：RPTA_WEB_TREASURYYIELD
+// 字段含义经历史时点交叉验证：EMM00166466=中国10Y，EMG00001310=美国10Y
+async function loadTreasuryYields() {
+  if (allIndices.cn10y && allIndices.us10y && Date.now() - RATE_CACHE.yieldsTs < YIELD_TTL) return;
+  try {
+    const url = DATA_SOURCES.EASTMONEY_DC +
+      '?reportName=RPTA_WEB_TREASURYYIELD&columns=ALL&pageSize=2' +
+      '&sortColumns=SOLAR_DATE&sortTypes=-1&_=' + Date.now();
+    const resp = await fetch(url, {cache: 'no-store'});
+    const json = await resp.json();
+    const rows = json?.result?.data || [];
+    if (rows.length === 0) throw new Error('无收益率数据');
+
+    const cur  = rows[0];
+    const prev = rows[1] || rows[0];
+
+    const put = (code, name, key) => {
+      const p = Number(cur[key]);
+      const q = Number(prev[key]);
+      if (!isFinite(p)) return;
+      const base = isFinite(q) ? q : p;
+      allIndices[code] = {
+        code, name,
+        price: p,
+        preclose: base,
+        change: p - base,
+        pct: base ? (p - base) / base * 100 : 0,
+        date: String(cur.SOLAR_DATE || '').slice(0, 10)
+      };
+    };
+
+    put('cn10y', '中国10年期国债', 'EMM00166466');
+    put('us10y', '美国10年期国债', 'EMG00001310');
+
+    dataStatus.rates = true;
+    RATE_CACHE.yieldsTs = Date.now();
+  } catch (e) {
+    console.warn('加载国债收益率失败:', e);
+    // 失败不覆盖已有值；只有从来没取到过才标记为异常
+    if (!allIndices.cn10y || !allIndices.us10y) dataStatus.rates = false;
+  }
+}
+
+// 同花顺外汇分时（JSONP）。回调名由服务端固定，注入前先占位
+function loadOffshoreCNH() {
+  return new Promise(resolve => {
+    if (allIndices.usdcnh && Date.now() - RATE_CACHE.fxTs < FX_TTL) return resolve();
+
+    const CB = 'quotebridge_v6_time_wh_USDCNH_last';
+    const backup = window[CB];
+    let settled = false;
+    let script = null;
+
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      try {
+        if (backup) window[CB] = backup;
+        else delete window[CB];
+      } catch (e) { /* ignore */ }
+      if (script && script.parentNode) script.parentNode.removeChild(script);
+      resolve();
+    };
+
+    window[CB] = payload => {
+      try {
+        const node = payload && payload.wh_USDCNH;
+        if (!node) throw new Error('无汇率数据');
+
+        const pre = Number(node.pre);
+        const segs = String(node.data || '').split(';').filter(Boolean);
+        if (segs.length === 0) throw new Error('分时数据为空');
+        const parts = segs[segs.length - 1].split(',');
+        const price = Number(parts[1]);
+        if (!isFinite(price) || price <= 0) throw new Error('价格解析失败');
+
+        const base = isFinite(pre) && pre > 0 ? pre : price;
+        allIndices.usdcnh = {
+          code: 'usdcnh',
+          name: '美元/离岸人民币',
+          price,
+          preclose: base,
+          change: price - base,
+          pct: base ? (price - base) / base * 100 : 0,
+          date: String(node.date || '')
+        };
+        dataStatus.rates = true;
+        RATE_CACHE.fxTs = Date.now();
+      } catch (e) {
+        console.warn('解析离岸人民币失败:', e);
+        if (!allIndices.usdcnh) dataStatus.rates = false;
+      }
+      finish();
+    };
+
+    script = document.createElement('script');
+    script.src = DATA_SOURCES.THS_FX + '?_=' + Date.now();
+    script.onerror = () => {
+      console.warn('离岸人民币请求失败');
+      if (!allIndices.usdcnh) dataStatus.rates = false;
+      finish();
+    };
+    script.onload = () => setTimeout(finish, 0);
+    document.head.appendChild(script);
+
+    setTimeout(finish, 8000);   // 兜底，避免回调不来时挂住
+  });
+}
+
+// ===== 自动刷新调度：覆盖亚太 08:00–15:30 与美股夜盘 21:00–次日 05:00 =====
+const AUTO_START_MIN = 8 * 60;         // 08:00 日经/韩综已开盘
+const AUTO_END_MIN   = 15 * 60 + 30;   // 15:30
+const US_START_MIN   = 21 * 60;        // 21:00 美股（北京时间，夏/冬令时均覆盖）
+const US_END_MIN     = 5 * 60;         // 次日 05:00
+const AUTO_INTERVAL  = 20 * 1000;      // 快数据 20 秒（原 5 秒全量，请求量降 4 倍）
+const SLOW_TICKS     = 3;              // 每 3 轮(60 秒)才跑一次慢数据
+const MAX_CACHE_AGE  = 300000;         // 缓存只作首屏占位，不再阻止刷新
+
+let autoTimer = null;
+let isAutoTick = false;                // 自动刷新时不播动画，避免每 30 秒闪一下
+
+const minOfDay = d => d.getHours() * 60 + d.getMinutes();
+
+function inAutoWindow(d = new Date()) {
+  const day = d.getDay();
+  const m = minOfDay(d);
+  // 美股夜盘：周一~周六凌晨（北京时间周五夜对应周六凌晨，不能按周末屏蔽）
+  if (m <= US_END_MIN && day >= 1 && day <= 6) return true;
+  if (day === 0 || day === 6) return false;
+  if (m >= AUTO_START_MIN && m <= AUTO_END_MIN) return true;   // 亚太：含 08:00 日韩早盘
+  if (m >= US_START_MIN) return true;
+  return false;
+}
+
+// 状态文案：区分「盘中刷新 / 未开盘 / 已收盘 / 周末」
+function autoState(d = new Date()) {
+  const day = d.getDay();
+  const m = minOfDay(d);
+  if (m <= US_END_MIN && day >= 1 && day <= 6) return {on: true, text: '美股时段 · 20秒'};
+  if (day === 0 || day === 6) return {on: false, text: '周末休市'};
+  if (m >= AUTO_START_MIN && m < 9 * 60) return {on: true, text: '亚太早盘 · 20秒'};
+  if (m >= 9 * 60 && m <= AUTO_END_MIN) return {on: true, text: '自动刷新中 · 20秒'};
+  if (m > AUTO_END_MIN && m < US_START_MIN) return {on: false, text: 'A股已收盘 · 21:00 恢复'};
+  if (m >= US_START_MIN) return {on: true, text: '美股时段 · 20秒'};
+  return {on: false, text: '休市'};
+}
+
+function updateAutoStatus() {
+  const s = autoState();
+  const chip = document.getElementById('autoStatus');
+  if (chip) {
+    chip.textContent = s.text;
+    chip.className = 'auto-chip ' + (s.on ? 'on' : 'off');
+  }
+  const dot = document.getElementById('liveDot');
+  const txt = document.getElementById('liveText');
+  if (dot) {
+    dot.style.background = s.on ? 'var(--green)' : 'var(--text2)';
+    dot.style.animation = s.on ? 'blink 1.5s infinite' : 'none';
+  }
+  if (txt) txt.textContent = s.on ? 'LIVE' : 'CLOSED';
+}
+
+let autoTickCount = 0;
+async function autoTick() {
+  updateAutoStatus();
+  if (!inAutoWindow()) return;          // 非交易时段不做请求
+  if (document.hidden) return;          // 后台标签页不刷新，省流量
+  isAutoTick = true;
+  autoTickCount++;
+  // 快数据(指数/汇率)每轮都刷；板块/组合/市场宽度/涨跌停每 3 轮(60s)才刷
+  const light = (autoTickCount % SLOW_TICKS) !== 0;
+  try {
+    await refreshAll(false, light);
+  } finally {
+    isAutoTick = false;
+  }
+}
+
+function startAutoRefresh() {
+  if (autoTimer) clearInterval(autoTimer);
+  autoTimer = setInterval(autoTick, AUTO_INTERVAL);
+  // 从后台切回前台时补一次，避免看到十几分钟前的旧价
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && inAutoWindow()) autoTick();
+  });
+}
+
+// ===== 初始化 =====
+async function init() {
+  const usedCache = await loadData();
+  renderOverview();
+  renderNotes();
+  updateLastTime();
+  updateAutoStatus();
+  startAutoRefresh();
+
+  // 市场宽度/涨跌停单独加载：不阻塞首屏，也不受 localStorage 缓存影响
+  loadBreadth()
+    .then(loadLimitStats)
+    .then(() => {
+      renderBreadth();
+      renderLimitStats();
+    });
+
+  // 命中缓存时：缓存仅用于首屏秒开，立即后台补一次新行情（跳过慢数据，避免重复请求）
+  if (usedCache) refreshAll(false, true).catch(e => console.warn('后台刷新失败:', e));
+}
+
+async function loadData() {
+  // 东财系（日经/韩综/港股）先把上次成功的点位顶上，避免一打开就是一片 "--"
+  try {
+    restoreEmCache(HK_REALTIME_MAP);
+    restoreEmCache(ASIA_REALTIME_MAP);
+  } catch (e) {
+    console.warn('恢复东财缓存失败:', e);
+  }
+  // 尝试从 localStorage 加载缓存（必须校验内容非空，否则会一直显示空白）
+  const cached = localStorage.getItem(STORAGE_KEY);
+  if (cached) {
+    try {
+      const data = JSON.parse(cached);
+      const fresh = data.timestamp && (Date.now() - data.timestamp < MAX_CACHE_AGE); // 5分钟内有效
+      const hasIndex = data.indices && Object.keys(data.indices).length >= 8;
+      if (fresh && hasIndex) {
+        allIndices = {...data.indices};
+        allSectors = Array.isArray(data.sectors) ? data.sectors : [];
+        portfolioHistory = data.portfolioHistory || [];
+        dataStatus.indices = true;
+        dataStatus.sectors = allSectors.length > 0;
+        await loadRates();   // 利率汇率不进本地缓存，始终取最新
+        return true;         // 告诉 init：已用缓存占位，必须再后台拉一次新行情
+      }
+    } catch (e) {
+      console.warn('缓存解析失败，忽略缓存:', e);
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  }
+  // 重新拉取
+  await Promise.all([
+    loadIndices(),
+    loadSectors(),
+    loadPortfolioHistory(),
+    loadRates()
+  ]);
+  return false;
+}
+
+async function refreshAll(manual = false, light = false) {
+  if (manual) isAutoTick = false;   // 手动刷新保留过渡动画
+  // 快：指数(含东财海外)与汇率；慢：板块、组合走势、涨跌家数、涨跌停
+  const tasks = [loadIndices(manual), loadRates()];
+  if (!light) tasks.push(loadSectors(), loadPortfolioHistory(), loadBreadth());
+  await Promise.all(tasks);
+  if (!light) await loadLimitStats();   // 依赖涨跌分布返回的交易日，放在后面
+  renderOverview();
+  updateLastTime();
+  updateAutoStatus();
+
+  // 仅在拿到有效数据时写缓存，避免把空白结果缓存 5 分钟
+  if (dataStatus.indices) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        timestamp: Date.now(),
+        indices: allIndices,
+        sectors: allSectors,
+        portfolioHistory: portfolioHistory
+      }));
+    } catch (e) {
+      console.warn('写入缓存失败:', e);
+    }
+  }
+}
+
+function updateLastTime() {
+  const now = new Date();
+  document.getElementById('lastUpdate').textContent = 
+    '最后更新: ' + now.toLocaleTimeString('zh-CN');
+}
+
+// ===== 腾讯行情解析 =====
+// 字段位置在不同市场/品种间会整体偏移（A股指数88段、港股78段、美股73段），
+// 但 [1]名称 / [3]现价 / [4]昨收 始终固定，因此涨跌幅一律自算，规避偏移坑。
+function parseTencent(text) {
+  const result = {};
+  const re = /v_([A-Za-z0-9_]+)="([^"]*)"/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const code = m[1];
+    const f = m[2].split('~');
+    if (f.length < 6) continue;
+
+    const price = parseFloat(f[3]);
+    const preclose = parseFloat(f[4]);
+    if (!isFinite(price) || price <= 0) continue;
+
+    const validPre = isFinite(preclose) && preclose > 0;
+    const change = validPre ? price - preclose : 0;
+    const pct = validPre ? (change / preclose) * 100 : 0;
+
+    // 成交额：A股指数里形如 "现价/成交量/成交额" 的复合字段（位置会偏移，故按内容特征查找）
+    let amount = 0, volume = 0;
+    for (const v of f) {
+      if (v && v.split('/').length === 3) {
+        const p = v.split('/');
+        volume = parseFloat(p[1]) || 0;
+        amount = parseFloat(p[2]) || 0;
+        break;
+      }
+    }
+
+    result[code] = {
+      code,
+      name: (f[1] || code).trim(),
+      price,
+      preclose: validPre ? preclose : price,
+      change,
+      pct,
+      amount,
+      volume
+    };
+  }
+  return result;
+}
+
+// 商品/外汇（逗号分隔，14 段）：
+// [0]现价 [1]涨跌幅% [2]买价 [3]卖价 [4]最高 [5]最低 [6]时间 [7]昨收 [8]今开 ... [13]名称
+function parseTencentComma(text) {
+  const result = {};
+  const re = /v_([A-Za-z0-9_]+)="([^"]*)"/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const code = m[1];
+    const f = m[2].split(',');
+    if (f.length < 9) continue;
+
+    const price = parseFloat(f[0]);
+    if (!isFinite(price) || price <= 0) continue;
+
+    const pct = parseFloat(f[1]) || 0;
+    const preclose = parseFloat(f[7]);
+    const validPre = isFinite(preclose) && preclose > 0;
+    const name = (f[13] || code).trim();
+
+    result[code] = {
+      code,
+      name,
+      price,
+      preclose: validPre ? preclose : price,
+      change: validPre ? price - preclose : price * pct / 100,
+      pct,
+      amount: 0,
+      volume: 0
+    };
+  }
+  return result;
+}
+
+// ===== 数据加载函数 =====
+// 腾讯接口返回 GBK，必须按 GBK 解码，否则中文全部乱码
+async function fetchGBK(url) {
+  const resp = await fetch(url, {cache: 'no-store'});
+  if (!resp.ok) throw new Error('HTTP ' + resp.status);
+  const buf = await resp.arrayBuffer();
+  try {
+    return new TextDecoder('gbk').decode(buf);
+  } catch (e) {
+    return new TextDecoder('utf-8').decode(buf);
+  }
+}
+
+async function loadIndices(force = false) {
+  try {
+    // 一次批量请求拉全部指数（避免 12 个串行请求）
+    // 日经/韩综腾讯没有行情，从本批请求剔除，改由 loadAsiaRealtime 走东财
+    const codes = Array.from(new Set([...INDEX_LIST, ...TICKER_LIST].map(x => x.code)))
+      .filter(c => !ASIA_REALTIME_MAP[c]);
+    const text = await fetchGBK(DATA_SOURCES.TENCENT + codes.join(','));
+    const parsed = parseTencent(text);
+    if (Object.keys(parsed).length === 0) throw new Error('返回数据为空');
+    allIndices = {...allIndices, ...parsed};
+    dataStatus.indices = true;
+  } catch (e) {
+    console.error('加载指数失败:', e);
+    dataStatus.indices = false;
+  }
+
+  // 商品外汇单独请求，失败不影响指数
+  try {
+    const text = await fetchGBK(DATA_SOURCES.TENCENT + COMMODITY_LIST.map(x => x.code).join(','));
+    const parsed = parseTencentComma(text);
+    if (Object.keys(parsed).length) allIndices = {...allIndices, ...parsed};
+  } catch (e) {
+    console.warn('加载商品外汇失败:', e);
+  }
+
+  // 港股指数实时校正：腾讯免费港股行情延迟约15分钟，用东财 push2 实时价覆盖。
+  // 失败时保留腾讯的延迟数据，不影响其它指数
+  try {
+    await loadHKRealtime(force);
+  } catch (e) {
+    console.warn('港股指数实时校正失败（沿用腾讯延迟行情）:', e);
+  }
+
+  // 日经225 / 韩国综合：腾讯无此品种，全部走东财
+  try {
+    await loadAsiaRealtime(force);
+  } catch (e) {
+    console.warn('日经/韩国指数取数失败:', e);
+    dataStatus.asia = false;
+  }
+}
+
+// ===== 东财行情公共取数（降级三级：fetch → JSONP → 逐条兜底）=====
+// 背景：东财 push2 在部分网络/CORS 配置下 fetch 会被浏览器拦下（页面表现为"没数据"）。
+// 所以先试直连，再试 JSONP（<script> 注入不受 CORS 限制），最后退到逐条 stock/get。
+const EM_UT = '7eea3edcaed734bea9cbfc24409ed989';
+
+async function fetchJSON(url, timeout = 8000) {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, timeout);
+  try {
+    const resp = await fetch(url, {cache: 'no-store', signal: ctrl ? ctrl.signal : undefined});
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    return await resp.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+let jsonpSeq = 0;
+function jsonpGet(url, timeout = 8000) {
+  return new Promise((resolve, reject) => {
+    const cb = '__emJsonp_' + (++jsonpSeq) + '_' + Date.now().toString(36);
+    const s = document.createElement('script');
+    let settled = false;
+    const finish = (fn, v) => {
+      if (settled) return;
+      settled = true;
+      try { s.remove(); } catch (e) {}
+      try { delete window[cb]; } catch (e) {}
+      fn(v);
+    };
+    window[cb] = (payload) => finish(resolve, payload);
+    s.onerror = () => finish(reject, new Error('JSONP 加载失败'));
+    s.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'cb=' + cb;
+    document.head.appendChild(s);
+    setTimeout(() => finish(reject, new Error('JSONP 超时')), timeout);
+  });
+}
+
+// 批量取东财报价 → { '100.N225': {price, pct, change, preclose, name} }
+// ulist.np 字段：f2最新价 f3涨跌幅% f4涨跌额 f12代码 f13市场 f14名称 f18昨收
+let emLastError = '';
+
+async function emBatchQuotes(secidList) {
+  const map = {};
+  const errs = [];
+  const url = DATA_SOURCES.EASTMONEY_ULIST +
+    `?secids=${secidList.join(',')}&fields=f2,f3,f4,f12,f13,f14,f18&fltt=2&invt=2&ut=${EM_UT}`;
+
+  const take = (j) => {
+    const diff = j && j.data && j.data.diff;
+    if (!Array.isArray(diff)) return false;
+    for (const d of diff) {
+      if (!d) continue;
+      map[`${d.f13}.${d.f12}`] = {
+        price: Number(d.f2),
+        pct: Number(d.f3),
+        change: Number(d.f4),
+        preclose: Number(d.f18),
+        name: d.f14
+      };
+    }
+    return Object.keys(map).length > 0;
+  };
+
+  // ① fetch 直连
+  try {
+    if (take(await fetchJSON(url))) return map;
+  } catch (e) {
+    errs.push('fetch:' + (e.message || e));
+    console.warn('东财批量接口 fetch 失败，改用 JSONP:', e.message || e);
+  }
+  // ② JSONP（绕开 CORS）
+  try {
+    if (take(await jsonpGet(url))) return map;
+  } catch (e) {
+    errs.push('jsonp:' + (e.message || e));
+    console.warn('东财批量接口 JSONP 也失败，逐条兜底:', e.message || e);
+  }
+  // ③ 逐条 stock/get（f43最新价 f58名称 f60昨收 f169涨跌 f170涨跌幅%）
+  await Promise.all(secidList.filter(sid => !map[sid]).map(async (secid) => {
+    const u = DATA_SOURCES.EASTMONEY_P2 +
+      `?secid=${secid}&fields=f43,f57,f58,f60,f169,f170&fltt=2&invt=2&ut=${EM_UT}`;
+    try {
+      const j = await fetchJSON(u, 6000);
+      const d = j && j.data;
+      if (!d) return;
+      map[secid] = {
+        price: Number(d.f43),
+        pct: Number(d.f170),
+        change: Number(d.f169),
+        preclose: Number(d.f60),
+        name: d.f58
+      };
+    } catch (e) {
+      errs.push(secid + ':' + (e.message || e));
+      console.warn(`东财单条兜底失败 ${secid}:`, e.message || e);
+    }
+  }));
+
+  emLastError = Object.keys(map).length ? '' : (errs[0] || '返回无数据');
+  return map;
+}
+
+// 把报价写进 allIndices，返回成功条数
+function applyEastmoneyQuotes(codeMap, quotes) {
+  let ok = 0;
+  for (const code of Object.keys(codeMap)) {
+    const d = quotes[codeMap[code]];
+    if (!d || !isFinite(d.price) || d.price <= 0) continue;
+    const validPre = isFinite(d.preclose) && d.preclose > 0;
+    allIndices[code] = {
+      ...(allIndices[code] || {}),
+      code,
+      name: (allIndices[code] && allIndices[code].name) || d.name || code,
+      price: d.price,
+      preclose: validPre ? d.preclose : d.price,
+      change: isFinite(d.change) ? d.change : (validPre ? d.price - d.preclose : 0),
+      pct: isFinite(d.pct) ? d.pct : (validPre ? (d.price - d.preclose) / d.preclose * 100 : 0),
+      amount: 0,
+      volume: 0
+    };
+    ok++;
+  }
+  return ok;
+}
+
+// ===== 东财 K 线通道（push2his）=====
+// 背景：push2.eastmoney.com 在很多网络下直连被重置（浏览器表现为请求失败），
+// 而 push2his.eastmoney.com 是另一套域名/IP，直连可用且响应带反射 CORS 头。
+// 日K接口 klt=101 的最后一条在盘中会实时更新，收盘价字段即当前价；倒数第二条收盘价即昨收。
+// 注意：该接口对连续请求敏感，必须串行 + 间隔，否则连接被对端关闭。
+function parseKlineQuote(d) {
+  if (!d || !Array.isArray(d.klines) || !d.klines.length) throw new Error('K线为空');
+  const rows = d.klines.map(row => {
+    const p = String(row).split(',');
+    return { date: p[0], close: Number(p[2]) };
+  }).filter(r => isFinite(r.close) && r.close > 0);
+  if (!rows.length) throw new Error('K线无有效数值');
+  const last = rows[rows.length - 1];
+  const prev = rows.length > 1 ? rows[rows.length - 2] : null;
+  const preclose = prev ? prev.close : last.close;
+  return {
+    price: last.close,
+    preclose,
+    change: last.close - preclose,
+    pct: preclose ? (last.close - preclose) / preclose * 100 : 0,
+    name: d.name || '',
+    date: last.date
+  };
+}
+
+// 分时接口：trends 每项形如 "2026-11-02 13:30,63223.60"（时间,价格），末点即当前价；
+// 昨收直接由 data.preClose 给出，不用自己找前一条
+function parseTrendsQuote(d) {
+  if (!d || !Array.isArray(d.trends) || !d.trends.length) throw new Error('分时为空');
+  const last = String(d.trends[d.trends.length - 1]).split(',');
+  const price = Number(last[1]);
+  if (!isFinite(price) || price <= 0) throw new Error('分时末点无效');
+  const pc = Number(d.preClose);
+  const preclose = isFinite(pc) && pc > 0 ? pc : price;
+  return {
+    price,
+    preclose,
+    change: price - preclose,
+    pct: preclose ? (price - preclose) / preclose * 100 : 0,
+    name: d.name || '',
+    date: last[0]
+  };
+}
+
+// ===== 东财多域名兜底 =====
+// 实测(2026-11-07)：数字分流域名与 push2delay 返回同一份行情、CORS 均为 *。
+// 部分网络只屏蔽 push2his 主域名，逐个换域名即可绕过；成功的域名记为下次首选，
+// 避免每个品种都重复等待坏域名超时。
+const EM_HOSTS = [
+  'push2his.eastmoney.com',
+  '7.push2his.eastmoney.com',
+  '48.push2his.eastmoney.com',
+  '82.push2his.eastmoney.com',
+  'push2delay.eastmoney.com'
+];
+let emHostIdx = 0;
+function emHostOrder() {
+  return [EM_HOSTS[emHostIdx], ...EM_HOSTS.filter((_, i) => i !== emHostIdx)];
+}
+
+// 单个品种取数：分时优先，日K兜底；每条通道按域名顺序轮询
+async function emQuoteBySecid(secid) {
+  const hosts = emHostOrder();
+  const tPath = `/api/qt/stock/trends2/get?secid=${secid}&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13&fields2=f51,f53&ndays=1&iscr=0&ut=${EM_UT}`;
+  // fields2 必须给完整字段，东财对裁剪后的组合会返回空 klines
+  const kPath = `/api/qt/stock/kline/get?secid=${secid}&fields1=f1,f2,f3,f4&fields2=f51,f52,f53,f54,f55,f56,f57&klt=101&fqt=0&end=20500101&lmt=2&ut=${EM_UT}`;
+  let lastErr = null;
+  for (let pass = 0; pass < 2; pass++) {
+    const path = pass === 0 ? tPath : kPath;
+    const parse = pass === 0 ? parseTrendsQuote : parseKlineQuote;
+    for (const host of hosts) {
+      try {
+        const j = await fetchJSON(`https://${host}${path}`, 3500);
+        const q = parse(j && j.data);
+        if (q && isFinite(q.price) && q.price > 0) {
+          emHostIdx = EM_HOSTS.indexOf(host);
+          return q;
+        }
+        lastErr = new Error(`${host} 返回无有效价格`);
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+  }
+  throw lastErr || new Error('东财所有行情域名均不可用');
+}
+
+async function emOverseasQuotes(secidList) {
+  const map = {};
+  const errs = [];
+  for (let i = 0; i < secidList.length; i++) {
+    const secid = secidList[i];
+    if (i > 0) await new Promise(r => setTimeout(r, 1200));  // 实测 350ms 连发会被对端断连
+    try {
+      map[secid] = await emQuoteBySecid(secid);
+    } catch (e) {
+      errs.push(secid.replace(/^.*\./, '') + ':' + (e.message || e));
+      console.warn(`东财取数失败 ${secid}:`, e.message || e);
+    }
+  }
+  if (!Object.keys(map).length) emLastError = errs[0] || '返回无数据';
+  else emLastError = '';
+  return map;
+}
+
+
+//  throttle：东财对同一客户端的高频请求会直接断连，且封禁会累积。
+// 实测教训：页面 5 秒一跳 + 30 秒节流 = 每 30 秒 4 个请求（每小时近 500 次），
+// 结果被东财封掉，用户端一整天都取不到数。指数点位不需要这么密，放宽到分钟级。
+const EM_GAP_OK   = 60 * 1000;    // 成功：60 秒内不重复拉（盘中需要较密更新，且实测不会触发限流）
+const EM_GAP_FAIL = 90 * 1000;    // 失败：90 秒后再试（越急越封）
+const EM_GAP_MIN  = 20 * 1000;    // 手动刷新也不允许 20 秒内连拉（防手抖堆积）
+const emQuota = { hk: {ok: 0, fail: 0}, asia: {ok: 0, fail: 0} };
+
+function emThrottled(kind, force = false) {
+  const q = emQuota[kind];
+  const now = Date.now();
+  const last = Math.max(q.ok || 0, q.fail || 0);
+  if (last && now - last < EM_GAP_MIN) return true;   // 任何情况都拦
+  if (force) return false;                            // 手动刷新可越过常规间隔
+  if (q.ok && now - q.ok < EM_GAP_OK) return true;
+  if (q.fail && now - q.fail < EM_GAP_FAIL) return true;
+  return false;
+}
+
+// 东财指数缓存：取到就留一份，下次打开先顶上，避免一直只有 "--"
+const EM_CACHE_KEY = 'wb_dashboard_em_quotes';
+const EM_CACHE_TTL = 5 * 60 * 1000;   // 海外指数波动大，缓存只保留 5 分钟，过期就别再当实时
+
+function saveEmCache(sidMap, quotes) {
+  try {
+    const bag = JSON.parse(localStorage.getItem(EM_CACHE_KEY) || '{}');
+    for (const code of Object.keys(sidMap)) {
+      const q = quotes[sidMap[code]];
+      if (q && isFinite(q.price) && q.price > 0) bag[sidMap[code]] = {...q, at: Date.now()};
+    }
+    localStorage.setItem(EM_CACHE_KEY, JSON.stringify(bag));
+  } catch (e) {
+    console.warn('写东财缓存失败:', e);
+  }
+}
+
+function restoreEmCache(sidMap) {
+  let bag = {};
+  try {
+    bag = JSON.parse(localStorage.getItem(EM_CACHE_KEY) || '{}');
+  } catch (e) {
+    return 0;
+  }
+  const quotes = {};
+  const now = Date.now();
+  for (const code of Object.keys(sidMap)) {
+    const q = bag[sidMap[code]];
+    if (q && q.at && now - q.at < EM_CACHE_TTL && isFinite(q.price) && q.price > 0) {
+      quotes[sidMap[code]] = q;
+    }
+  }
+  const n = applyEastmoneyQuotes(sidMap, quotes);
+  // 打标：缓存数据要在卡片上露出来，不能让人把旧点位当实时
+  for (const code of Object.keys(sidMap)) {
+    if (allIndices[code] && quotes[sidMap[code]]) {
+      allIndices[code].__cached = true;
+      allIndices[code].__cachedAt = quotes[sidMap[code]].at;
+    }
+  }
+  return n;
+}
+
+// 港股指数 → 东财 secid 映射（100=香港指数，124=港股科技类指数）
+// 腾讯免费港股行情延迟约15分钟，用东财实时价覆盖，失败保留腾讯数据
+const HK_REALTIME_MAP = { hkHSI: '100.HSI', hkHSTECH: '124.HSTECH' };
+
+async function loadHKRealtime(force = false) {
+  if (emThrottled('hk', force)) return;
+  // 主通道：push2his K线（push2 在部分网络直连被重置，K线走另一套域名）
+  let quotes = await emOverseasQuotes(Object.values(HK_REALTIME_MAP));
+  // 兜底：尚未取到的品种再试 push2 批量（该线路若可用会更实时）
+  const missing = Object.values(HK_REALTIME_MAP).filter(s => !quotes[s]);
+  if (missing.length) {
+    try {
+      quotes = {...quotes, ...(await emBatchQuotes(missing))};
+    } catch (e) {
+      console.warn('港股 push2 兜底失败:', e.message || e);
+    }
+  }
+  const ok = applyEastmoneyQuotes(HK_REALTIME_MAP, quotes);
+  emQuota.hk[ok ? 'ok' : 'fail'] = Date.now();
+  if (ok) {
+    saveEmCache(HK_REALTIME_MAP, quotes);
+    for (const code of Object.keys(HK_REALTIME_MAP)) if (allIndices[code]) allIndices[code].__cached = false;
+  } else if (restoreEmCache(HK_REALTIME_MAP)) console.warn('港股实时取数失败，暂用上次缓存');
+  else console.warn('港股实时校正未取到数据，沿用腾讯延迟行情');
+}
+
+// 日经225 / 韩国综合 → 东财 secid 映射（100 = 国际指数）
+// 腾讯 qt.gtimg.cn 对这两个品种一律返回 none_match（实测十余种代码全无），故只能走东财
+const ASIA_REALTIME_MAP = { jpN225: '100.N225', krKOSPI: '100.KS11' };
+
+async function loadAsiaRealtime(force = false) {
+  if (emThrottled('asia', force)) return;
+  let quotes = await emOverseasQuotes(Object.values(ASIA_REALTIME_MAP));
+  const missing = Object.values(ASIA_REALTIME_MAP).filter(s => !quotes[s]);
+  if (missing.length) {
+    try {
+      quotes = {...quotes, ...(await emBatchQuotes(missing))};
+    } catch (e) {
+      console.warn('日经/韩综 push2 兜底失败:', e.message || e);
+    }
+  }
+  const ok = applyEastmoneyQuotes(ASIA_REALTIME_MAP, quotes);
+  emQuota.asia[ok ? 'ok' : 'fail'] = Date.now();
+  if (ok) {
+    saveEmCache(ASIA_REALTIME_MAP, quotes);
+    dataStatus.asia = true;
+    dataStatus.indices = true;   // 日经/韩综也算指数数据可用
+    for (const code of Object.keys(ASIA_REALTIME_MAP)) if (allIndices[code]) allIndices[code].__cached = false;
+  } else {
+    // 取不到就顶上上次缓存，至少不是空白；缓存也没有才算失败
+    dataStatus.asia = restoreEmCache(ASIA_REALTIME_MAP) > 0;
+    if (!dataStatus.asia) console.warn('日经/韩综取数失败且无缓存');
+  }
+}
+
+async function loadSectors() {
+  try {
+    const text = await fetchGBK(DATA_SOURCES.TENCENT + SECTOR_LIST.map(s => s.code).join(','));
+    const parsed = parseTencent(text);
+    const list = SECTOR_LIST
+      .map(s => {
+        const d = parsed[s.code];
+        if (!d) return null;
+        return {
+          code: s.code,
+          name: s.name,
+          pct: d.pct,
+          amount: d.amount,
+          volume: d.volume,
+          price: d.price
+        };
+      })
+      .filter(Boolean);
+
+    if (list.length === 0) throw new Error('返回数据为空');
+    allSectors = list;
+    dataStatus.sectors = true;
+  } catch (e) {
+    console.error('加载行业板块失败:', e);
+    dataStatus.sectors = false;
+    allSectors = [];
+  }
+}
+
+async function loadPortfolioHistory() {
+  // 参考走势：沪深300近 N 个交易日真实收盘（替代原先的随机模拟数据）
+  const days = currentPeriod === '60d' ? 60 : currentPeriod === '120d' ? 120 : 250;
+  try {
+    const url = DATA_SOURCES.KLINE + `sh000300,day,,,${days},qfq`;
+    const resp = await fetch(url, {cache: 'no-store'});
+    const json = await resp.json();
+    const node = json?.data?.sh000300;
+    const bars = node?.qfqday || node?.day;
+    if (Array.isArray(bars) && bars.length) {
+      portfolioHistory = bars.map(b => ({
+        date: b[0],
+        value: parseFloat(b[2])
+      }));
+      return;
+    }
+    throw new Error('K线为空');
+  } catch (e) {
+    console.warn('加载参考走势失败:', e);
+    portfolioHistory = [];
+  }
+}
+
+// ===== 渲染总览 =====
+function renderOverview() {
+  renderTicker();
+  renderIndexGrid();
+  renderBreadth();
+  renderLimitStats();
+  renderBreadthStamp();
+  renderCharts();
+  renderStatusBar();
+}
+
+function renderBreadthStamp() {
+  const el = document.getElementById('breadthStamp');
+  if (!el) return;
+  const d = fmtQDate(breadth.date || limitStats.date);
+  const t = breadth.ts ? new Date(breadth.ts).toLocaleTimeString('zh-CN', {hour12: false}) : '';
+  el.textContent = (d && d !== '--' ? `交易日 ${d}` : '') + (t ? ` · 更新 ${t}` : '');
+}
+
+// 20261029 → 2026-10-29
+function fmtQDate(d) {
+  const s = String(d || '');
+  if (s.length !== 8) return s || '--';
+  return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+}
+
+// 涨跌家数
+function renderBreadth() {
+  const box = document.getElementById('breadthBox');
+  if (!box) return;
+
+  if (dataStatus.breadth === null && breadth.total === 0) {
+    box.innerHTML = '<div style="color:var(--text2);font-size:12px;">加载中…</div>';
+    return;
+  }
+  if (dataStatus.breadth === false || breadth.total === 0) {
+    box.innerHTML = '<div style="color:var(--text2);font-size:12px;">涨跌家数暂不可用</div>';
+    return;
+  }
+
+  const {up, down, flat, total} = breadth;
+  const p = n => (total ? (n / total) * 100 : 0);
+  const upPct = p(up), flatPct = p(flat), downPct = p(down);
+
+  box.innerHTML = `
+    <div style="display:flex;align-items:flex-end;margin-bottom:10px;">
+      <div style="flex:1;">
+        <div style="font-size:11px;color:var(--text2);">上涨</div>
+        <div class="up" style="font-size:26px;font-weight:700;line-height:1.15;">${up}</div>
+      </div>
+      <div style="text-align:center;padding:0 6px;">
+        <div style="font-size:11px;color:var(--text2);">平盘</div>
+        <div style="font-size:18px;font-weight:600;color:var(--text2);line-height:1.4;">${flat}</div>
+      </div>
+      <div style="flex:1;text-align:right;">
+        <div style="font-size:11px;color:var(--text2);">下跌</div>
+        <div class="down" style="font-size:26px;font-weight:700;line-height:1.15;">${down}</div>
+      </div>
+    </div>
+    <div style="display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--border);">
+      <div style="width:${upPct}%;background:var(--red);transition:width .3s;"></div>
+      <div style="width:${flatPct}%;background:#4a5568;transition:width .3s;"></div>
+      <div style="width:${downPct}%;background:var(--green);transition:width .3s;"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:7px;font-size:11px;color:var(--text2);">
+      <span>上涨占比 <span style="color:var(--red);font-weight:600;">${upPct.toFixed(1)}%</span></span>
+      <span>全市场 ${total} 家${breadth.exSt ? '（不含ST）' : ''}</span>
+    </div>
+  `;
+}
+
+// 涨跌停家数
+function renderLimitStats() {
+  const box = document.getElementById('limitBox');
+  if (!box) return;
+
+  if (dataStatus.limit === null) {
+    box.innerHTML = '<div style="color:var(--text2);font-size:12px;">加载中…</div>';
+    return;
+  }
+  if (dataStatus.limit === false) {
+    box.innerHTML = '<div style="color:var(--text2);font-size:12px;">涨跌停数据暂不可用</div>';
+    return;
+  }
+
+  const {zt, dt} = limitStats;
+  const sum = zt + dt;
+  const ztW = sum ? (zt / sum) * 100 : 50;
+  const ratio = dt > 0 ? (zt / dt).toFixed(2) : (zt > 0 ? '∞' : '—');
+
+  box.innerHTML = `
+    <div style="display:flex;align-items:flex-end;margin-bottom:10px;">
+      <div style="flex:1;">
+        <div style="font-size:11px;color:var(--text2);">涨停</div>
+        <div class="up" style="font-size:26px;font-weight:700;line-height:1.15;">${zt}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:11px;color:var(--text2);">跌停</div>
+        <div class="down" style="font-size:26px;font-weight:700;line-height:1.15;">${dt}</div>
+      </div>
+    </div>
+    <div style="display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--border);">
+      <div style="width:${ztW}%;background:var(--red);transition:width .3s;"></div>
+      <div style="width:${100 - ztW}%;background:var(--green);transition:width .3s;"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:7px;font-size:11px;color:var(--text2);">
+      <span>涨跌停比 ${ratio}</span>
+      <span>交易日 ${fmtQDate(limitStats.date)}</span>
+    </div>
+  `;
+}
+
+// 顶部行情滚动条（国内主要指数）
+function renderTicker() {
+  const box = document.getElementById('tickerTrack');
+  if (!box) return;
+
+  const fmt = (v, d = 2) => (isFinite(v) ? v.toFixed(d) : '--');
+
+  const build = () => TICKER_LIST.map(t => {
+    const d = allIndices[t.code];
+    if (!d) {
+      return `<span class="ticker-item"><span class="tk-name">${t.name}</span><span class="tk-price">--</span></span>`;
+    }
+    const cls = d.pct >= 0 ? 'up' : 'down';
+    const sign = d.pct >= 0 ? '+' : '';
+    return `<span class="ticker-item">
+      <span class="tk-name">${t.name}</span>
+      <span class="tk-price ${cls}">${fmt(d.price)}</span>
+      <span class="tk-chg ${cls}">${sign}${fmt(d.pct)}%</span>
+    </span>`;
+  }).join('');
+
+  // 复制一份实现无缝循环滚动
+  box.innerHTML = `<span class="ticker-group">${build()}</span><span class="ticker-group">${build()}</span>`;
+}
+
+function renderIndexGrid() {
+  const grid = document.getElementById('indexGrid');
+  if (!grid) return;
+
+  const fmt = (v, d = 2) => (isFinite(v) ? v.toFixed(d) : '--');
+
+  // 指数 + 商品 + 利率汇率 一起展示
+  const cards = [...INDEX_LIST, ...COMMODITY_LIST, ...RATE_LIST];
+
+  grid.innerHTML = cards.map(idx => {
+    const d = allIndices[idx.code];
+    if (!d) {
+      // 东财线路的品种（港股/日经/韩综）取不到时，给一句能照着做的话，技术原因放 title
+      const emBacked = (typeof HK_REALTIME_MAP !== 'undefined' && HK_REALTIME_MAP[idx.code]) ||
+                       (typeof ASIA_REALTIME_MAP !== 'undefined' && ASIA_REALTIME_MAP[idx.code]);
+      const hasReason = emBacked && typeof emLastError !== 'undefined' && emLastError;
+      const hint = hasReason ? '取数失败：' + String(emLastError).slice(0, 16) : '暂无数据';
+      return `<div class="card" style="opacity:.45">
+        <div class="quote-name">${idx.name}</div>
+        <div class="quote-price">--</div>
+        <div class="quote-chg" style="color:var(--text2);font-size:11px;" title="${hasReason ? String(emLastError).replace(/"/g, '') : hint}">${hint}</div>
+      </div>`;
+    }
+    const cls = d.change >= 0 ? 'up' : 'down';
+    const sign = d.change >= 0 ? '+' : '';
+    const dec = idx.dec != null ? idx.dec : 2;
+
+    // 国债收益率：以 % 显示点位，变动用 bp（基点）表达，符合债券交易习惯
+    if (idx.kind === 'yield') {
+      const bp = d.change * 100;
+      const sub = Number.isFinite(d.pct) ? ` (${sign}${fmt(d.pct)}%)` : '';
+      return `
+        <div class="card">
+          <div class="quote-name">${idx.name}</div>
+          <div class="quote-price ${cls}">${fmt(d.price, dec)}<span style="font-size:14px;font-weight:500;">%</span></div>
+          <div class="quote-chg ${cls}">${sign}${fmt(bp, 1)}bp${sub}</div>
+        </div>
+      `;
+    }
+
+    // 缓存数据：5 分钟内标灰"缓存"，超过 5 分钟标红"缓存·过期"，避免把旧价当实时
+    const isStaleCache = d.__cached && d.__cachedAt && (Date.now() - d.__cachedAt > 5 * 60000);
+    const cacheTag = d.__cached
+      ? `<span style="font-size:9px;font-weight:400;color:${isStaleCache ? '#c0392b' : 'var(--text2)'};border:1px solid ${isStaleCache ? '#c0392b' : 'var(--border,#333)'};border-radius:3px;padding:0 3px;margin-left:4px;vertical-align:middle;">${isStaleCache ? '缓存·过期' : '缓存'}</span>`
+      : '';
+    return `
+      <div class="card">
+        <div class="quote-name">${idx.name}${cacheTag}</div>
+        <div class="quote-price ${cls}">${fmt(d.price, dec)}</div>
+        <div class="quote-chg ${cls}">${sign}${fmt(d.change, dec)} (${sign}${fmt(d.pct)}%)</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// 数据源状态提示：避免"静默空白"
+function renderStatusBar() {
+  const el = document.getElementById('dataStatus');
+  if (!el) return;
+  const issues = [];
+  if (dataStatus.indices === false) issues.push('指数行情');
+  if (dataStatus.asia === false) issues.push('日经/韩国指数');
+  if (dataStatus.sectors === false) issues.push('行业板块');
+  if (dataStatus.margin === false) issues.push('融资余额');
+  if (dataStatus.breadth === false) issues.push('涨跌家数');
+  if (dataStatus.limit === false) issues.push('涨跌停');
+  if (dataStatus.rates === false) issues.push('国债收益率/汇率');
+
+  if (issues.length === 0) {
+    el.style.display = 'none';
+    el.textContent = '';
+  } else {
+    el.style.display = 'inline-block';
+    el.textContent = `⚠ ${issues.join(' / ')} 取数失败，请检查网络后刷新`;
+  }
+}
+
+function renderCharts() {
+  renderHeatmap();
+  renderIndicators();
+  renderSectorRankings();
+}
+
+// 面积口径：pct = 涨跌幅绝对值（热力值）；amount = 成交额
+let heatmapAreaMode = 'pct';
+
+function setHeatmapArea(mode) {
+  heatmapAreaMode = mode;
+  document.querySelectorAll('.heatmap-mode').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+  renderHeatmap();
+}
+
+// 涨红跌绿，亮度按幅度大小映射（幅度越大越饱和）
+function heatColor(pct, denom) {
+  const v = Number(pct) || 0;
+  if (Math.abs(v) < 0.005) return '#2b323b';
+  const t = Math.min(1, Math.abs(v) / denom);
+  const k = 0.3 + 0.7 * Math.pow(t, 0.65);   // 下限 0.3，小涨跌也能看出颜色
+  if (v > 0) {
+    return `rgb(${Math.round(58 + 164 * k)},${Math.round(26 + 38 * k)},${Math.round(28 + 28 * k)})`;
+  }
+  return `rgb(${Math.round(18 + 20 * k)},${Math.round(48 + 102 * k)},${Math.round(32 + 42 * k)})`;
+}
+
+// 最近一次成功渲染的板块数据：取数抖动时沿用旧图，绝不清空画布
+let lastSectors = [];
+let heatmapChart = null;
+
+function renderHeatmap() {
+  const dom = document.getElementById('chartHeatmap');
+  if (!dom) return null;
+  const hint = document.getElementById('heatmapHint');
+
+  // 容器还没有尺寸（首屏未完成布局）就别画，否则会 init 出一个 0 尺寸的空 canvas
+  if (!dom.clientWidth || !dom.clientHeight) {
+    if (!heatmapChart) requestAnimationFrame(() => renderHeatmap());
+    return heatmapChart;
+  }
+
+  let chart = heatmapChart;
+  if (!chart || chart.isDisposed() || echarts.getInstanceByDom(dom) !== chart) {
+    chart = echarts.getInstanceByDom(dom) || echarts.init(dom, null, {renderer: 'canvas'});
+    heatmapChart = chart;
+    dom.dataset.hmInited = '';
+    dom.dataset.hmSig = '';
+  }
+
+  // 只用真实板块数据；取不到就沿用上一份，实在没有才显示提示文字
+  const fresh = (allSectors || []).filter(s => s && s.name);
+  if (fresh.length) lastSectors = fresh;
+  const sectors = lastSectors;
+
+  if (sectors.length === 0) {
+    // 这里绝不能 chart.clear()：清空后没有新内容补位，就是所见的那块黑屏
+    if (hint) hint.style.display = 'flex';
+    return chart;
+  }
+  if (hint) hint.style.display = 'none';
+
+  // 数据与口径都没变化时直接跳过重排，5 秒轮询不再做无谓的重绘
+  const sig = heatmapAreaMode + '|' + sectors
+    .map(s => `${s.name}:${(Number(s.pct) || 0).toFixed(3)}:${Number(s.amount) || 0}`)
+    .join(',');
+  if (sig === dom.dataset.hmSig) return chart;
+
+  const abss = sectors.map(s => Math.abs(Number(s.pct) || 0));
+  const maxAbs = Math.max(0.1, ...abss);
+  // 色阶分母：取 2% 与当日最大幅度中的较大者，避免平静日被放大成满色
+  const denom = Math.max(2, maxAbs);
+  const useAmount = heatmapAreaMode === 'amount';
+
+  const data = sectors.map(s => {
+    const pct = Number(s.pct) || 0;
+    const amount = Math.max(Number(s.amount) || 0, 0);
+    // 面积值：成交额直接用；涨跌幅模式加下限，防止 0.0x% 的方块缩成一条线
+    const val = useAmount ? amount : Math.abs(pct);
+    return {
+      name: s.name,
+      value: val,
+      pct: pct,
+      amount: amount,
+      itemStyle: {color: heatColor(pct, denom)}
+    };
+  });
+
+  const total = data.reduce((a, d) => a + d.value, 0) || 1;
+  // 给过小的方块加面积下限（取总量的 0.4%，仅在涨跌幅模式）
+  if (!useAmount) {
+    const floor = total * 0.004;
+    data.forEach(d => { if (d.value < floor) d.value = floor; });
+  }
+  const total2 = data.reduce((a, d) => a + d.value, 0) || 1;
+
+  // 方块太小就隐藏文字，中等只留涨跌幅，大的才同时显示板块名
+  // 阈值随容器宽度走：手机屏方块小得多，按桌面的比例分级会把字糊成一团
+  const cw = dom.clientWidth || 1200;
+  const tiny = cw < 400;      // 竖屏手机
+  const narrow = cw < 620;    // 横屏手机 / 小平板
+  const tHide = tiny ? 0.032 : narrow ? 0.024 : 0.012;
+  const tName = tiny ? 0.082 : narrow ? 0.058 : 0.028;
+  const fsPct = tiny ? 9 : narrow ? 10 : 10;
+  const fsName = tiny ? 10 : narrow ? 11 : 12;
+
+  data.forEach(d => {
+    const share = d.value / total2;
+    const v = d.pct;
+    const pctText = `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`;
+    // 窄屏的小方块常常是细长条，5 个字符会被截成「+1.8…」，压成 1 位小数不带 %
+    const pctShort = `${v >= 0 ? '+' : ''}${v.toFixed(1)}`;
+    if (share < tHide) {
+      d.label = {show: false};
+    } else if (share < tName) {
+      d.label = {show: true, formatter: narrow ? pctShort : pctText, fontSize: fsPct};
+    } else {
+      const big = tiny ? 0.22 : narrow ? 0.13 : 0.075;
+      const mid = tiny ? 0.16 : narrow ? 0.095 : 0.04;
+      d.label = {
+        show: true,
+        formatter: `${d.name}\n${pctText}`,
+        fontSize: share > big ? fsName + 4 : share > mid ? fsName + 1 : fsName
+      };
+    }
+  });
+
+  const unitText = useAmount ? '面积代表成交额' : '面积代表涨跌幅绝对值';
+
+  chart.setOption({
+    tooltip: {
+      trigger: 'item',
+      position: 'top',
+      backgroundColor: 'rgba(22,27,34,0.95)',
+      borderColor: '#30363d',
+      textStyle: {color: '#e6edf3', fontSize: 12},
+      formatter: p => {
+        const d = p.data;
+        if (!d || !d.name) return '';
+        const v = d.pct || 0;
+        return `
+        <div style="font-weight:600;font-size:13px;margin-bottom:2px;">${d.name}</div>
+        <div>涨跌幅: <span style="color:${v >= 0 ? '#f85149' : '#3fb950'};font-weight:600;">${v >= 0 ? '+' : ''}${v.toFixed(2)}%</span></div>
+        <div style="color:#8b949e;font-size:11px;margin-top:4px;">成交额: ${(d.amount / 1e8).toFixed(0)} 亿</div>
+        <div style="color:#8b949e;font-size:11px;">${unitText}</div>
+        `;
+      }
+    },
+    series: [{
+      type: 'treemap',
+      left: 0, right: 0, top: 0, bottom: 0,
+      roam: false,
+      nodeClick: false,
+      breadcrumb: {show: false},
+      sort: 'desc',
+      // 刷新只做「同帧换色」：任何过渡动画都会先清屏再补画，正是黑屏的来源
+      animation: false,
+      animationDuration: 0,
+      animationDurationUpdate: 0,
+      universalTransition: false,
+      itemStyle: {
+        borderColor: '#0d1117',
+        borderWidth: 2,
+        gapWidth: 2
+      },
+      label: {
+        show: true,
+        position: 'inside',
+        color: '#ffffff',
+        fontSize: 12,
+        lineHeight: 17,
+        fontWeight: 600,
+        textBorderColor: 'rgba(0,0,0,0.55)',
+        textBorderWidth: 2,
+        overflow: 'truncate'
+      },
+      upperLabel: {show: false},
+      data: data
+    }]
+  }, {notMerge: !dom.dataset.hmInited, lazyUpdate: false});
+  // 首次全量，之后增量合并；绘制成功后才记账，异常时下一轮会重试
+  dom.dataset.hmInited = '1';
+  dom.dataset.hmSig = sig;
+  return chart;
+}
+
+// ===== 板块排行 =====
+function renderSectorRankings() {
+  const renderList = (containerId, items, showVolume = false) => {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    if (!items || items.length === 0) {
+      container.innerHTML = '<div style="text-align:center;color:var(--text2);padding:20px;">暂无数据</div>';
+      return;
+    }
+    // 成交额为「元」，按本组最大值归一化后画进度条
+    const maxAmt = Math.max(...items.map(x => Number(x.amount) || 0), 1);
+
+    container.innerHTML = items.map((s, i) => {
+      const pct = Number(s.pct) || 0;
+      const amt = Number(s.amount) || 0;
+      const cls = pct >= 0 ? 'up' : 'down';
+      const sign = pct >= 0 ? '+' : '';
+      const barWidth = Math.min(Math.abs(pct) / 5 * 100, 100); // 最大5%对应100%宽度
+      const barColor = pct >= 0 ? 'var(--red)' : 'var(--green)';
+      const volText = showVolume ? `
+        <div style="margin-top:4px;height:3px;background:var(--border);border-radius:2px;">
+          <div style="height:100%;width:${Math.min(amt / maxAmt * 100, 100).toFixed(0)}%;background:var(--blue);border-radius:2px;"></div>
+        </div>
+        <div style="font-size:10px;color:var(--text2);margin-top:2px;">${(amt / 1e8).toFixed(0)}亿</div>
+      ` : '';
+      return `
+      <div style="padding:10px 0;border-bottom:1px solid var(--border);">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="color:var(--text2);width:18px;font-size:11px;">${i+1}</span>
+          <span style="flex:1;font-size:13px;">${s.name}</span>
+          <div style="width:80px;height:4px;background:var(--border);border-radius:2px;overflow:hidden;">
+            <div style="height:100%;width:${barWidth}%;background:${barColor};"></div>
+          </div>
+          <span class="${cls}" style="font-weight:600;font-size:14px;min-width:55px;text-align:right;">${sign}${pct.toFixed(2)}%</span>
+        </div>
+        ${volText}
+      </div>`;
+    }).join('');
+  };
+  
+  // 涨幅前五
+  const gainers = [...allSectors].sort((a,b) => b.pct - a.pct).slice(0, 5);
+  renderList('topGainers', gainers);
+  
+  // 跌幅前五
+  const losers = [...allSectors].sort((a,b) => a.pct - b.pct).slice(0, 5);
+  renderList('topLosers', losers);
+  
+  // 成交额最大前五
+  const topVol = [...allSectors].sort((a,b) => (b.amount||0) - (a.amount||0)).slice(0, 5);
+  renderList('topVolume', topVol, true);
+  
+  // 成交额最小前五
+  const lowVol = [...allSectors].sort((a,b) => (a.amount||Infinity) - (b.amount||Infinity)).slice(0, 5);
+  renderList('lowVolume', lowVol, true);
+}
+
+function renderIndicators() {
+  const container = document.getElementById('chartIndicators');
+  if (!container) return;
+
+  const yi = v => (isFinite(v) && v > 0) ? (v / 1e8).toFixed(0) + ' 亿' : '--';
+
+  const shAmt = allIndices['sh000001']?.amount || 0;
+  const szAmt = allIndices['sz399001']?.amount || 0;
+  const totalAmt = shAmt + szAmt;
+
+  container.innerHTML = `
+    <div class="quote-row">
+      <div>
+        <div class="quote-name">两市成交额</div>
+        <div style="font-size:11px;color:var(--text2);">沪 ${yi(shAmt)} · 深 ${yi(szAmt)}</div>
+        <div id="amtCompare" style="font-size:11px;margin-top:2px;color:var(--text2);">较上一交易日 --</div>
+      </div>
+      <div class="quote-price">${yi(totalAmt)}</div>
+    </div>
+    <div class="quote-row">
+      <div>
+        <div class="quote-name">融资余额</div>
+        <div id="marginCompare" style="font-size:11px;margin-top:2px;color:var(--text2);">较上一交易日 --</div>
+      </div>
+      <div class="quote-price" id="marginBalance">--</div>
+    </div>
+    <div class="quote-row">
+      <div class="quote-name">当日融资买入额</div>
+      <div class="quote-price" id="marginBuy">--</div>
+    </div>
+    <div class="quote-row">
+      <div class="quote-name">两融数据日期</div>
+      <div class="quote-price" style="font-size:13px;" id="marginDate">--</div>
+    </div>
+  `;
+
+  loadMargin();
+  loadAmtCompare();
+}
+
+// 环比小字：±X亿 (±X.XX%)，增红减绿（A股惯例）
+function deltaText(cur, prev) {
+  if (!isFinite(cur) || !isFinite(prev) || prev <= 0) return { txt: '--', cls: '' };
+  const diff = cur - prev;
+  const pct = (diff / prev) * 100;
+  const sign = diff >= 0 ? '+' : '-';
+  const absTxt = Math.abs(diff) >= 1e8 ? (Math.abs(diff) / 1e8).toFixed(0) + ' 亿'
+               : Math.abs(diff) >= 1e4 ? (Math.abs(diff) / 1e4).toFixed(0) + ' 万'
+               : Math.abs(diff).toFixed(0) + ' 元';
+  return { txt: `${sign}${absTxt} (${sign}${Math.abs(pct).toFixed(2)}%)`, cls: diff >= 0 ? 'up' : 'down' };
+}
+
+function setCmpText(id, cmp) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = '较上一交易日 ' + cmp.txt;
+  el.style.color = cmp.cls === 'up' ? 'var(--red)' : cmp.cls === 'down' ? 'var(--green)' : 'var(--text2)';
+}
+
+// 融资余额（东财 datacenter，CORS 开放）
+const marginCache = {ts: 0, data: null};
+
+async function loadMargin() {
+  const setText = (id, txt, cls) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = txt;
+    if (cls) el.className = 'quote-price ' + cls;
+  };
+
+  const apply = r => {
+    setText('marginBalance', isFinite(r.rzye) ? (r.rzye / 1e8).toFixed(0) + ' 亿' : '--');
+    setText('marginBuy', isFinite(r.rzmre) ? (r.rzmre / 1e8).toFixed(0) + ' 亿' : '--');
+    setText('marginDate', r.date || '--');
+    setCmpText('marginCompare', deltaText(r.rzye, r.prevRzye));
+    dataStatus.margin = true;
+    renderStatusBar();
+  };
+
+  // 两融是日频数据：10 分钟内复用上次结果，避免自动刷新反复打接口，
+  // 也避免偶发请求失败把已经显示出来的数值刷成"取数失败"
+  if (marginCache.data && Date.now() - marginCache.ts < 600000) {
+    apply(marginCache.data);
+    return;
+  }
+
+  try {
+    const url = DATA_SOURCES.EASTMONEY_DC +
+      '?reportName=RPTA_RZRQ_LSHJ&columns=ALL&pageSize=2&sortColumns=DIM_DATE&sortTypes=-1';
+    const resp = await fetch(url, {cache: 'no-store'});
+    const json = await resp.json();
+    const rows = json?.result?.data || [];
+    const row = rows[0];
+    if (!row) throw new Error('无返回数据');
+
+    const rec = {
+      rzye: Number(row.RZYE),      // 融资余额
+      rzmre: Number(row.RZMRE),    // 融资买入额
+      prevRzye: rows[1] ? Number(rows[1].RZYE) : NaN,   // 上一交易日融资余额
+      date: (row.DIM_DATE || '').slice(0, 10)
+    };
+    marginCache.data = rec;
+    marginCache.ts = Date.now();
+    apply(rec);
+  } catch (e) {
+    console.warn('加载融资余额失败:', e);
+    if (marginCache.data) { apply(marginCache.data); return; }   // 有旧值就沿用，不显示失败
+    setText('marginBalance', '取数失败');
+    setText('marginBuy', '取数失败');
+    setText('marginDate', '--');
+    dataStatus.margin = false;
+    renderStatusBar();
+  }
+}
+
+// 两市成交额环比：腾讯 newfqkline 日K取沪深指数成交额（日频，缓存 30 分钟）
+const amtHistCache = {ts: 0, data: null};
+
+async function loadAmtCompare() {
+  const el = document.getElementById('amtCompare');
+  if (!el) return;
+
+  const apply = d => {
+    const shAmt = allIndices['sh000001']?.amount || 0;
+    const szAmt = allIndices['sz399001']?.amount || 0;
+    const totalAmt = shAmt + szAmt;
+    // 盘前个别时点实时成交额可能为 0，此时不显示误导性的环比
+    if (!(totalAmt > 0)) { setCmpText('amtCompare', { txt: '--', cls: '' }); return; }
+    setCmpText('amtCompare', deltaText(totalAmt, d.prevTotal));
+  };
+
+  if (amtHistCache.data && Date.now() - amtHistCache.ts < 1800000) {
+    apply(amtHistCache.data);
+    return;
+  }
+
+  try {
+    // newfqkline 日K条目：[日期, 开, 收, 高, 低, 成交量, {}, 换手, 成交额(万元), ...]
+    const fetchAmt = async (code) => {
+      const url = DATA_SOURCES.NEWFQKLINE + `${code},day,,,3,qfq`;
+      const resp = await fetch(url, {cache: 'no-store'});
+      const json = await resp.json();
+      const bars = json?.data?.[code]?.day || [];
+      if (bars.length < 2) throw new Error(code + ' K线数据不足');
+      return bars.map(b => ({ date: b[0], amount: parseFloat(b[8]) * 1e4 }));
+    };
+    const [sh, sz] = await Promise.all([fetchAmt('sh000001'), fetchAmt('sz399001')]);
+    // 以沪市最新一根为基准日，两个市场各取其"前一根"相加，避免两所日期偶尔不对齐
+    const lastDate = sh[sh.length - 1].date;
+    const prevOf = (arr) => {
+      const i = arr.findIndex(k => k.date === lastDate);
+      return (i > 0 && isFinite(arr[i - 1].amount)) ? arr[i - 1].amount : NaN;
+    };
+    const prevTotal = prevOf(sh) + prevOf(sz);
+    amtHistCache.data = { prevTotal, lastDate };
+    amtHistCache.ts = Date.now();
+    apply(amtHistCache.data);
+  } catch (e) {
+    console.warn('加载成交额环比失败:', e);
+    if (amtHistCache.data) { apply(amtHistCache.data); return; }
+    setCmpText('amtCompare', { txt: '--', cls: '' });
+  }
+}
+
+// ===== 每日复盘 =====
+function generateReview() {
+  const date = new Date().toLocaleDateString('zh-CN');
+  let md = `# 市场行情复盘 - ${date}\n\n`;
+  
+  // 客观数据
+  md += `## 一、主要指数表现\n\n`;
+  const mainIndices = ['sh000001', 'sz399001', 'sz399006', 'sh000300', 'hkHSI', 'usDJI'];
+  for (const code of mainIndices) {
+    const d = allIndices[code];
+    if (d) {
+      const cls = d.change >= 0 ? 'up' : 'down';
+      const sign = d.change >= 0 ? '+' : '';
+      md += `- **${d.name}**: ${d.price.toFixed(2)} (${sign}${d.pct.toFixed(2)}%)\n`;
+    }
+  }
+  
+  // 市场宽度
+  md += `\n## 二、市场宽度\n\n`;
+  if (breadth.total > 0) {
+    const upPct = (breadth.up / breadth.total * 100).toFixed(1);
+    md += `- 上涨 **${breadth.up}** 家 / 下跌 **${breadth.down}** 家 / 平盘 ${breadth.flat} 家（全市场 ${breadth.total} 家）\n`;
+    md += `- 上涨占比 ${upPct}%\n`;
+  } else {
+    md += `- 涨跌家数暂不可用\n`;
+  }
+  if (dataStatus.limit) {
+    md += `- 涨停 **${limitStats.zt}** 家 / 跌停 **${limitStats.dt}** 家\n`;
+  }
+
+  // 商品外汇
+  md += `\n## 三、商品与汇率\n\n`;
+  const commodities = ['hf_GC', 'hf_OIL', 'hf_SI', 'hf_CL'];
+  for (const code of commodities) {
+    const d = allIndices[code];
+    if (d) {
+      const sign = d.change >= 0 ? '+' : '';
+      md += `- **${d.name}**: ${d.price.toFixed(2)} (${sign}${d.pct.toFixed(2)}%)\n`;
+    }
+  }
+  
+  // 板块表现（allSectors 为原始顺序，这里自行排序，不能依赖上游）
+  md += `\n## 四、板块涨跌前五\n\n`;
+  const byPct = [...allSectors].sort((a, b) => a.pct - b.pct);
+  md += `### 涨幅前五\n`;
+  byPct.slice(-5).reverse().forEach((s, i) => {
+    md += `${i+1}. ${s.name}: ${s.pct >= 0 ? '+' : ''}${s.pct.toFixed(2)}%\n`;
+  });
+  md += `\n### 跌幅前五\n`;
+  byPct.slice(0, 5).forEach((s, i) => {
+    md += `${i+1}. ${s.name}: ${s.pct.toFixed(2)}%\n`;
+  });
+  
+  // 推断标注
+  md += `\n## 五、主观分析（推断）\n\n`;
+  md += `> **注**：以下为基于客观数据的规则推断，不构成投资建议。\n\n`;
+  md += `- 今日市场整体表现${allIndices['sh000001']?.pct >= 0 ? '偏强' : '偏弱'}\n`;
+  md += `- 需关注北向资金流向变化\n`;
+  md += `- 建议观察成交量配合情况\n`;
+  
+  const rc = document.getElementById('reviewContent');
+  rc.textContent = md;
+  rc.dataset.generated = '1';
+  return md;
+}
+
+function copyReview() {
+  const md = document.getElementById('reviewContent').textContent;
+  navigator.clipboard.writeText(md).then(() => {
+    alert('已复制到剪贴板');
+  });
+}
+
+function downloadReview() {
+  const md = document.getElementById('reviewContent').textContent;
+  const blob = new Blob([md], {type: 'text/markdown'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `市场复盘_${new Date().toLocaleDateString('zh-CN').replace(/\//g, '-')}.md`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ===== 标的研究 =====
+async function searchResearch() {
+  const code = document.getElementById('researchCode').value.trim();
+  if (!code) {
+    alert('请输入股票代码');
+    return;
+  }
+  
+  const container = document.getElementById('researchResult');
+  container.innerHTML = '<div class="loading">查询中...</div>';
+  
+  try {
+    // 添加前缀
+    let fullCode = code;
+    if (!code.startsWith('sh') && !code.startsWith('sz') && !code.startsWith('hk') && !code.startsWith('us')) {
+      if (code.length === 6) {
+        fullCode = code.startsWith('6') ? 'sh' + code : 'sz' + code;
+      }
+    }
+    
+    // 调用腾讯行情（GBK 编码，必须按 GBK 解码否则中文乱码）
+    const text = await fetchGBK('https://qt.gtimg.cn/q=' + fullCode);
+    
+    const match = text.match(/v_\w+="([^"]+)"/);
+    if (!match) {
+      container.innerHTML = '<div class="error">未找到该股票，请检查代码是否正确</div>';
+      return;
+    }
+    
+    const fields = match[1].split('~');
+    if (fields.length < 47) {
+      container.innerHTML = '<div class="error">数据解析失败</div>';
+      return;
+    }
+    
+    // A股个股字段：33最高 34最低 37成交额(万元) 39市盈率 45总市值 46市净率
+    const name = fields[1];
+    const price = parseFloat(fields[3]) || 0;
+    const preclose = parseFloat(fields[4]) || 0;
+    const change = price - preclose;
+    const pct = preclose ? (change / preclose * 100) : 0;
+    const high = parseFloat(fields[33]) || price;
+    const low = parseFloat(fields[34]) || price;
+    const open = parseFloat(fields[5]) || price;
+    const volume = parseFloat(fields[6]) || 0;
+    const amount = parseFloat(fields[37]) || 0;      // 万元
+    const pe = parseFloat(fields[39]) || 0;
+    const pb = parseFloat(fields[46]) || 0;
+    const totalMarketCap = parseFloat(fields[45]) || 0;  // 亿元
+    
+    const cls = change >= 0 ? 'up' : 'down';
+    const sign = change >= 0 ? '+' : '';
+    
+    container.innerHTML = `
+      <div style="margin-bottom:20px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+          <div>
+            <div style="font-size:20px;font-weight:700;">${name}</div>
+            <div style="color:var(--text2);font-size:12px;">${fullCode.toUpperCase()}</div>
+          </div>
+          <div style="margin-left:auto;text-align:right;">
+            <div class="quote-price ${cls}" style="font-size:28px;">${price.toFixed(2)}</div>
+            <div class="quote-chg ${cls}" style="font-size:16px;">${sign}${change.toFixed(2)} (${sign}${pct.toFixed(2)}%)</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px;">
+          <div class="card" style="padding:12px;">
+            <div class="quote-name">今开</div>
+            <div style="font-size:16px;font-weight:600;">${open.toFixed(2)}</div>
+          </div>
+          <div class="card" style="padding:12px;">
+            <div class="quote-name">最高</div>
+            <div style="font-size:16px;font-weight:600;color:var(--red);">${high.toFixed(2)}</div>
+          </div>
+          <div class="card" style="padding:12px;">
+            <div class="quote-name">最低</div>
+            <div style="font-size:16px;font-weight:600;color:var(--green);">${low.toFixed(2)}</div>
+          </div>
+          <div class="card" style="padding:12px;">
+            <div class="quote-name">昨收</div>
+            <div style="font-size:16px;font-weight:600;">${preclose.toFixed(2)}</div>
+          </div>
+          <div class="card" style="padding:12px;">
+            <div class="quote-name">成交量</div>
+            <div style="font-size:16px;font-weight:600;">${(volume/10000).toFixed(0)}万手</div>
+          </div>
+          <div class="card" style="padding:12px;">
+            <div class="quote-name">成交额</div>
+            <div style="font-size:16px;font-weight:600;">${(amount/1e4).toFixed(2)}亿</div>
+          </div>
+          <div class="card" style="padding:12px;">
+            <div class="quote-name">PE(动)</div>
+            <div style="font-size:16px;font-weight:600;">${pe.toFixed(2)}</div>
+          </div>
+          <div class="card" style="padding:12px;">
+            <div class="quote-name">PB</div>
+            <div style="font-size:16px;font-weight:600;">${pb.toFixed(2)}</div>
+          </div>
+        </div>
+      </div>
+      
+      <div style="display:flex;gap:12px;margin-top:20px;">
+        <button class="btn btn-primary" onclick="collectStockToNotes('${name}(${fullCode})')">⭐ 收藏到研究心得</button>
+        <button class="btn" onclick="addStockToWatch('${fullCode}','${name}')">👁 加入自选</button>
+      </div>
+    `;
+    
+  } catch(e) {
+    container.innerHTML = `<div class="error">查询失败: ${e.message}</div>`;
+  }
+}
+
+function searchByName() {
+  alert('名称搜索功能开发中，请使用股票代码查询');
+}
+
+function collectStockToNotes(title) {
+  const note = {
+    id: Date.now(),
+    type: 'collect',
+    title: title,
+    content: '【标的研究收藏】\n' + new Date().toLocaleString('zh-CN'),
+    tags: ['研究'],
+    createdAt: Date.now()
+  };
+  saveNoteDirect(note);
+  alert('已收藏到研究心得');
+  renderNotes();
+}
+
+function addStockToWatch(code, name) {
+  const watches = JSON.parse(localStorage.getItem('wb_market_dashboard_watches') || '[]');
+  if (watches.find(w => w.code === code)) {
+    alert('已在自选列表中');
+    return;
+  }
+  watches.push({code, name, addedAt: Date.now()});
+  localStorage.setItem('wb_market_dashboard_watches', JSON.stringify(watches));
+  alert(`已添加 ${name} 到自选列表`);
+}
+
+// ===== 研究心得 =====
+function renderNotes() {
+  const tagFilter = document.getElementById('noteTagFilter').value;
+  const search = document.getElementById('noteSearch').value.toLowerCase();
+  
+  let allNotes = JSON.parse(localStorage.getItem(NOTE_KEY) || '[]');
+  
+  // 从资料库加载（如果已同步）
+  const dbNotes = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+  allNotes = [...dbNotes, ...allNotes.filter(n => !dbNotes.find(d => d.id === n.id))];
+  
+  if (tagFilter) {
+    allNotes = allNotes.filter(n => n.tags?.includes(tagFilter));
+  }
+  if (search) {
+    allNotes = allNotes.filter(n => n.title?.toLowerCase().includes(search) || n.content?.toLowerCase().includes(search));
+  }
+  
+  allNotes.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  
+  const container = document.getElementById('notesList');
+  if (allNotes.length === 0) {
+    container.innerHTML = '<div class="loading">暂无研究心得，点击上方「+ 新建」添加</div>';
+    return;
+  }
+  
+  container.innerHTML = allNotes.map(n => `
+    <div style="padding: 16px 0; border-bottom: 1px solid var(--border);">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+        <span class="tag ${n.type === 'collect' ? 'tag-yellow' : 'tag-blue'}">${n.type === 'collect' ? '收藏' : '心得'}</span>
+        <span style="color:var(--text2);font-size:11px;">${new Date(n.createdAt).toLocaleString('zh-CN')}</span>
+      </div>
+      <div style="font-size:15px;font-weight:600;margin-bottom:8px;">${n.title}</div>
+      <div style="color:var(--text2);font-size:12px;margin-bottom:8px;">${n.tags?.map(t => `<span class="tag tag-green">${t}</span>`).join('')}</div>
+      <div style="color:var(--text);font-size:13px;line-height:1.6;">${n.content?.substring(0, 150)}${n.content?.length > 150 ? '...' : ''}</div>
+      <div style="margin-top:12px;display:flex;gap:8px;">
+        <button class="btn" style="padding:2px 8px;font-size:11px;" onclick="editNote(${n.id})">编辑</button>
+        <button class="btn" style="padding:2px 8px;font-size:11px;" onclick="deleteNote(${n.id})">删除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function showAddNote() {
+  document.getElementById('noteModal').classList.add('show');
+}
+
+function closeNoteModal() {
+  document.getElementById('noteModal').classList.remove('show');
+  document.getElementById('noteTitle').value = '';
+  document.getElementById('noteContent').value = '';
+  document.getElementById('noteTags').value = '';
+}
+
+function saveNote() {
+  const note = {
+    id: Date.now(),
+    type: document.getElementById('noteType').value,
+    title: document.getElementById('noteTitle').value.trim(),
+    content: document.getElementById('noteContent').value.trim(),
+    tags: document.getElementById('noteTags').value.split(',').map(t => t.trim()).filter(Boolean),
+    createdAt: Date.now()
+  };
+  saveNoteDirect(note);
+  closeNoteModal();
+  renderNotes();
+}
+
+function saveNoteDirect(note) {
+  const allNotes = JSON.parse(localStorage.getItem(NOTE_KEY) || '[]');
+  allNotes.unshift(note);
+  localStorage.setItem(NOTE_KEY, JSON.stringify(allNotes));
+  
+  // 同时同步到资料库（如果已建立连接）
+  syncToDB(note);
+}
+
+function syncToDB(note) {
+  // TODO: 调用资料库 API 同步
+  const dbNotes = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+  dbNotes.push(note);
+  localStorage.setItem(DB_KEY, JSON.stringify(dbNotes));
+}
+
+function editNote(id) {
+  const allNotes = JSON.parse(localStorage.getItem(NOTE_KEY) || '[]');
+  const note = allNotes.find(n => n.id === id);
+  if (!note) return;
+  document.getElementById('noteTitle').value = note.title;
+  document.getElementById('noteContent').value = note.content;
+  document.getElementById('noteTags').value = note.tags?.join(',');
+  document.getElementById('noteModal').classList.add('show');
+}
+
+function deleteNote(id) {
+  if (!confirm('确定删除这条研究心得？')) return;
+  let allNotes = JSON.parse(localStorage.getItem(NOTE_KEY) || '[]');
+  allNotes = allNotes.filter(n => n.id !== id);
+  localStorage.setItem(NOTE_KEY, JSON.stringify(allNotes));
+  renderNotes();
+}
+
+// ===== 工具函数 =====
+function switchView(view) {
+  document.querySelectorAll('.content').forEach(el => el.style.display = 'none');
+  const target = document.getElementById('view-' + view);
+  if (target) target.style.display = 'block';
+
+  // 不依赖全局 event（程序化调用时 event 可能不存在）
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.view === view);
+  });
+
+  if (view === 'review') {
+    // 已有内容不重复生成；首次进入且未生成时自动生成
+    const rc = document.getElementById('reviewContent');
+    if (rc && !rc.dataset.generated) generateReview();
+  }
+}
+
+function setPeriod(period) {
+  currentPeriod = period;
+  loadPortfolioHistory();
+  renderCharts();
+}
+
+function formatTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  return d.toLocaleString('zh-CN');
+}
+
+function escapeHtml(str) {
+  return str.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+// 窗口大小变化时重绘图表
+window.addEventListener('resize', () => {
+  document.querySelectorAll('[id^="chart"]').forEach(id => {
+    const chart = echarts.getInstanceByDom(document.getElementById(id));
+    if (chart) chart.resize();
+  });
+});
+
+// 容器自身尺寸变化（侧栏切换、布局抖动、缩放/DPR 变化）也要同步 canvas，
+// 否则 canvas 尺寸与容器对不上，会出现一块没有内容的空白区
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(entries => {
+    entries.forEach(e => {
+      const dom = e.target;
+      const w = dom.clientWidth, h = dom.clientHeight;
+      if (!w || !h) return;
+      const key = w + 'x' + h;
+      if (dom.dataset.roSize === key) return;
+      dom.dataset.roSize = key;
+      const chart = echarts.getInstanceByDom(dom);
+      if (chart) chart.resize();
+      // 热力图的字号/显隐阈值跟容器宽度绑定，尺寸变了要重算一遍
+      if (dom.id === 'chartHeatmap') {
+        dom.dataset.hmSig = '';
+        renderHeatmap();
+      }
+    });
+  });
+  const hmDom = document.getElementById('chartHeatmap');
+  if (hmDom) ro.observe(hmDom);
+}
+
+// 启动
+init();
+</script>
+</body>
+</html>
