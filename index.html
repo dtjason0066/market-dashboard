@@ -186,19 +186,6 @@ td { font-size: 13px; }
   .tab-bar { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .tab { white-space: nowrap; }
 
-  /* 标的研究的搜索行：输入框独占一行，按钮并排 */
-  .research-bar { flex-wrap: wrap; gap: 8px !important; }
-  .research-bar input { flex: 1 1 100%; width: 100% !important; }
-  .research-bar .btn { flex: 1 1 auto; }
-
-  /* 标题右侧的操作组（复盘按钮、心得筛选）：从右浮动改为整行换行 */
-  .title-actions {
-    float: none !important; display: flex; flex-wrap: wrap; gap: 6px;
-    width: 100%; margin-top: 8px;
-  }
-  .title-actions select, .title-actions input { flex: 1 1 110px; width: auto !important; }
-  .title-actions .btn { flex: 0 0 auto; }
-
   .modal { padding: 16px; max-height: 88vh; overflow-y: auto; }
   .modal input, .modal select, .modal textarea { width: 100% !important; margin-left: 0 !important; }
   .modal label { display: block; margin-bottom: 4px; }
@@ -230,15 +217,6 @@ td { font-size: 13px; }
   <div class="sidebar-title" data-page-node-id="pOgoBI7mO4p89S2C2Fwg39">📊 行情驾驶舱</div>
   <div class="nav-item active" data-view="overview" onclick="switchView('overview')" data-page-node-id="ibhMXHggPpAf8aHgSq5M48">
     <span class="nav-icon" data-page-node-id="7Rpqm42PP3DQcou1lP85BL">🏠</span> 工作台总览
-  </div>
-  <div class="nav-item" data-view="review" onclick="switchView('review')" data-page-node-id="ACiqPRGuskwnS1bOVxYNYj">
-    <span class="nav-icon" data-page-node-id="W59W7ufQVpZMQlgAVu861c">📝</span> 每日复盘
-  </div>
-  <div class="nav-item" data-view="research" onclick="switchView('research')" data-page-node-id="1noT7DuVIMB6r9l6ljL0vI">
-    <span class="nav-icon" data-page-node-id="alnNoyQvRzGX5GDwxTzQ0i">🔍</span> 标的研究
-  </div>
-  <div class="nav-item" data-view="notes" onclick="switchView('notes')" data-page-node-id="6eJ130OauBW2zOsByPYYSt">
-    <span class="nav-icon" data-page-node-id="BC7xU0bvj8jQkEXHXvadBH">💡</span> 研究心得
   </div>
 </div>
 <div class="main" data-page-node-id="xZefzEKgW3K5YuhlBcjzq8">
@@ -322,105 +300,16 @@ td { font-size: 13px; }
     </div>
   </div>
   
-  <!-- 每日复盘 -->
-  <div class="content" id="view-review" style="display:none" data-page-node-id="2h0wzPJMBgIaVJXvKRbpS9">
-    <div class="section" data-page-node-id="oq4l6Z7jUoHgep6KMNGGTV">
-      <div class="section-title" data-page-node-id="D77KqYggSEkACBHtO4U7EB">
-        市场行情复盘
-        <span class="title-actions" style="float:right;" data-page-node-id="pFSw21LqP46oDRclwaawiG">
-          <button class="btn btn-primary" onclick="generateReview()" data-page-node-id="t8FvKxILqsieQJ0hX3a5Af">📋 生成复盘</button>
-          <button class="btn" onclick="copyReview()" data-page-node-id="84sJr0AJ7ByFyUijKDYHNO">📤 复制</button>
-          <button class="btn" onclick="downloadReview()" data-page-node-id="FwAR5ocyQ1G2sfSrUHxA7V">⬇ 下载Markdown</button>
-        </span>
-      </div>
-      <div class="card" data-page-node-id="DHBTDVpBAY28rRM1yomMsL">
-        <pre id="reviewContent" style="white-space:pre-wrap;font-family:inherit;color:var(--text);min-height:200px;" data-page-node-id="zSXBT9C8JA4JNxlimsYMpK">点击"生成复盘"按钮...</pre>
-      </div>
-    </div>
-  </div>
-  
-  <!-- 标的研究 -->
-  <div class="content" id="view-research" style="display:none" data-page-node-id="Ggudoo6ykiobrWL3H8C24G">
-    <div class="section" data-page-node-id="khEbOYDKxyZWNlodZeeHIr">
-      <div class="section-title" data-page-node-id="qssHlDCLCTXEBQmaBuSIni">标的研究</div>
-      <div class="card" data-page-node-id="SCvhGrEzGw6Pg23AOyGD6l">
-        <div class="research-bar" style="display:flex;gap:12px;margin-bottom:16px;" data-page-node-id="N5MwH8bg6hrcaSqHIF05JN">
-          <input type="text" id="researchCode" placeholder="输入股票代码 (如: 000001)" style="width:200px;" data-page-node-id="IW3MA1X7Bun1xpWjKcziH0">
-          <button class="btn btn-primary" onclick="searchResearch()" data-page-node-id="7lpNK2y36XSHIYAXIY9ShF">🔍 查询</button>
-          <button class="btn" onclick="searchByName()" data-page-node-id="hdEFryWCyHCrEOambp8AZ5">📝 按名称搜索</button>
-        </div>
-        <div id="researchResult" data-page-node-id="6CSaI9QnSgceIpUp3coVys">
-          <div class="loading" data-page-node-id="qDRCi9XYUgwqMJFC3BfgdH">输入股票代码开始研究...</div>
-        </div>
-      </div>
-    </div>
-  </div>
-  
-  <!-- 研究心得 -->
-  <div class="content" id="view-notes" style="display:none" data-page-node-id="XkBHGHGtTKAG51CelpmMG5">
-    <div class="section" data-page-node-id="zmzu2iGItY3HsRXPUoSkQO">
-      <div class="section-title" data-page-node-id="wM5xkvw0s79vd7HEXEKWtp">
-        研究心得
-        <span class="title-actions" style="float:right;" data-page-node-id="VaMnixIGx8k30bqsDDhBtO">
-          <select id="noteTagFilter" onchange="renderNotes()" data-page-node-id="7vTciJ5Cu5dlnP3ZyDPB8Y">
-            <option value="" data-page-node-id="9NLABGCUl9Y7EwnWoU1Ajf">全部标签</option>
-            <option value="观察" data-page-node-id="s8BaIcSIgBqSM68qmJLWsC">观察</option>
-            <option value="买入" data-page-node-id="mK1di35UC2fPdVKyhZj1uv">买入</option>
-            <option value="卖出" data-page-node-id="CZAWpOxLiKhGB39mWYmDK6">卖出</option>
-            <option value="持仓" data-page-node-id="ZXtbZpZ1FWwP1gH9A20lI0">持仓</option>
-          </select>
-          <input type="text" id="noteSearch" placeholder="全文搜索" style="width:150px;" oninput="renderNotes()" data-page-node-id="CKMemXDRrnxypo1jn690En">
-          <button class="btn btn-primary" onclick="showAddNote()" data-page-node-id="k1pUnzLST1uBmio8ylKCzR">+ 新建</button>
-        </span>
-      </div>
-      <div class="card" data-page-node-id="mqoqqaj4kT6Z5cp5Ium6Z1">
-        <div id="notesList" data-page-node-id="x4nOiEI4uc1On0wHPCnloR"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- 新建笔记弹窗 -->
-<div class="modal-overlay" id="noteModal" data-page-node-id="XOZiY9t2V0KW1CXWIpzPZc">
-  <div class="modal" data-page-node-id="tvtpIAVIqbEOOIYaez5Df3">
-    <h3 data-page-node-id="dcBavUCW0KjZh1CtBdUs5G">新建研究心得</h3>
-    <div style="margin-bottom:12px;" data-page-node-id="sGLjvR3XkUgGG4ZeumbjH1">
-      <label style="color:var(--text2);font-size:12px;" data-page-node-id="8mr8lSiGdZ8H3H3Fekfn9f">类型</label>
-      <select id="noteType" style="margin-left:8px;" data-page-node-id="yglyvm8eFL1dWOcyWXxkUZ">
-        <option value="note" data-page-node-id="bhG77FMeqHHxW7EDXLK05X">心得</option>
-        <option value="collect" data-page-node-id="Ngn5GB5ydYOVh2nAFEWoUa">收藏</option>
-      </select>
-    </div>
-    <div style="margin-bottom:12px;" data-page-node-id="WMJ09chr4K5eYq3Gz2u5ID">
-      <label style="color:var(--text2);font-size:12px;" data-page-node-id="ErDFzYSs9H31HMrvHmYJFh">标签</label>
-      <input type="text" id="noteTags" placeholder="逗号分隔，如：观察,半导体" style="margin-left:8px;width:200px;" data-page-node-id="vUpG9sGyhhzZLavcVN7byu">
-    </div>
-    <div style="margin-bottom:12px;" data-page-node-id="KLZ5HvegHywd8Bhd2BF0d7">
-      <label style="color:var(--text2);font-size:12px;" data-page-node-id="Lso1spwulswU7CwAxihYPU">标题</label>
-      <input type="text" id="noteTitle" placeholder="标题" style="margin-left:8px;width:100%;" data-page-node-id="OTFoObmFSWAuLOIt7BuEWW">
-    </div>
-    <div style="margin-bottom:16px;" data-page-node-id="vff51KbbQUrzxyJw6DFnCE">
-      <label style="color:var(--text2);font-size:12px;" data-page-node-id="GyeOsHpUrVwBTwwIEuTVDB">内容</label>
-      <textarea id="noteContent" placeholder="写下你的研究心得..."></textarea>
-    </div>
-    <div style="text-align:right;" data-page-node-id="mQYhzhPG0t1624GOGYioVH">
-      <button class="btn" onclick="closeNoteModal()" data-page-node-id="9doEDoOS5eB4929slZUqmW">取消</button>
-      <button class="btn btn-primary" onclick="saveNote()" data-page-node-id="sT3vPvprxBmnGLaL335gjl">保存</button>
-    </div>
-  </div>
 </div>
 
 <script>
 // ===== 全局状态 =====
 const STORAGE_KEY = 'market_dashboard_data';
-const NOTE_KEY = 'market_notes';
-const DB_KEY = 'market_db_records';
 
 let currentPeriod = '60d';
 let allIndices = {};
 let allSectors = [];
 let portfolioHistory = [];
-let notes = [];
 
 // ===== 数据源配置 =====
 const DATA_SOURCES = {
@@ -851,7 +740,6 @@ function startAutoRefresh() {
 async function init() {
   const usedCache = await loadData();
   renderOverview();
-  renderNotes();
   updateLastTime();
   updateAutoStatus();
   startAutoRefresh();
@@ -1395,6 +1283,48 @@ async function loadHKRealtime(force = false) {
 // 日经225 / 韩国综合 → 东财 secid 映射（100 = 国际指数）
 // 腾讯 qt.gtimg.cn 对这两个品种一律返回 none_match（实测十余种代码全无），故只能走东财
 const ASIA_REALTIME_MAP = { jpN225: '100.N225', krKOSPI: '100.KS11' };
+// 兜底快照：由仓库的定时任务（GitHub Actions，每 5 分钟）在服务端抓取后写入同源 asia.json。
+// 用途：东财 push2 行情接口在当前网络被拒（ECONNRESET）时，浏览器仍能拿到日经/韩综，
+// 只是带 0~10 分钟延迟，界面上会标「快照」并显示快照时间。
+const ASIA_SNAPSHOT_URL = 'asia.json';
+
+async function loadAsiaSnapshot() {
+  try {
+    const r = await fetch(ASIA_SNAPSHOT_URL + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return 0;
+    const j = await r.json();
+    const items = j && j.items;
+    if (!items) return 0;
+    const ts = Number(j.updated) || 0;
+    const hhmm = ts ? new Date(ts).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : '';
+    let n = 0;
+    for (const code of Object.keys(ASIA_REALTIME_MAP)) {
+      const it = items[code];
+      if (!it || !isFinite(it.price) || it.price <= 0) continue;
+      const pre = isFinite(it.preclose) && it.preclose > 0 ? it.preclose : it.price;
+      allIndices[code] = {
+        ...(allIndices[code] || {}),
+        code,
+        name: (allIndices[code] && allIndices[code].name) || it.name || code,
+        price: it.price,
+        preclose: pre,
+        change: isFinite(it.change) ? it.change : it.price - pre,
+        pct: isFinite(it.pct) ? it.pct : (pre > 0 ? (it.price - pre) / pre * 100 : 0),
+        amount: 0,
+        volume: 0,
+        __cached: false,
+        __snap: true,
+        __snapTime: hhmm
+      };
+      n++;
+    }
+    if (n) dataStatus.indices = true;
+    return n;
+  } catch (e) {
+    console.warn('日韩快照读取失败:', e.message || e);
+    return 0;
+  }
+}
 
 async function loadAsiaRealtime(force = false) {
   if (emThrottled('asia', force)) return;
@@ -1413,11 +1343,19 @@ async function loadAsiaRealtime(force = false) {
     saveEmCache(ASIA_REALTIME_MAP, quotes);
     dataStatus.asia = true;
     dataStatus.indices = true;   // 日经/韩综也算指数数据可用
-    for (const code of Object.keys(ASIA_REALTIME_MAP)) if (allIndices[code]) allIndices[code].__cached = false;
+    for (const code of Object.keys(ASIA_REALTIME_MAP)) {
+      if (allIndices[code]) { allIndices[code].__cached = false; allIndices[code].__snap = false; }
+    }
   } else {
-    // 取不到就顶上上次缓存，至少不是空白；缓存也没有才算失败
-    dataStatus.asia = restoreEmCache(ASIA_REALTIME_MAP) > 0;
-    if (!dataStatus.asia) console.warn('日经/韩综取数失败且无缓存');
+    // 东财行情接口不可用（当前网络被拒）→ 先读仓库定时快照，再退本地缓存
+    const snap = await loadAsiaSnapshot();
+    if (snap > 0) {
+      dataStatus.asia = true;
+      console.warn('日经/韩综走快照兜底（延迟 ≤10 分钟）');
+    } else {
+      dataStatus.asia = restoreEmCache(ASIA_REALTIME_MAP) > 0;
+      if (!dataStatus.asia) console.warn('日经/韩综取数失败，且无快照/缓存');
+    }
   }
 }
 
@@ -1655,9 +1593,13 @@ function renderIndexGrid() {
     const cacheTag = d.__cached
       ? `<span style="font-size:9px;font-weight:400;color:${isStaleCache ? '#c0392b' : 'var(--text2)'};border:1px solid ${isStaleCache ? '#c0392b' : 'var(--border,#333)'};border-radius:3px;padding:0 3px;margin-left:4px;vertical-align:middle;">${isStaleCache ? '缓存·过期' : '缓存'}</span>`
       : '';
+    // 快照兜底：数据来自仓库定时快照，标注时间，避免被当成实时价
+    const snapTag = d.__snap
+      ? `<span title="东财行情接口当前不可达，此值为服务端定时快照" style="font-size:9px;font-weight:400;color:var(--text2);border:1px solid var(--border,#333);border-radius:3px;padding:0 3px;margin-left:4px;vertical-align:middle;">快照${d.__snapTime ? ' ' + d.__snapTime : ''}</span>`
+      : '';
     return `
       <div class="card">
-        <div class="quote-name">${idx.name}${cacheTag}</div>
+        <div class="quote-name">${idx.name}${cacheTag}${snapTag}</div>
         <div class="quote-price ${cls}">${fmt(d.price, dec)}</div>
         <div class="quote-chg ${cls}">${sign}${fmt(d.change, dec)} (${sign}${fmt(d.pct)}%)</div>
       </div>
@@ -2096,333 +2038,6 @@ async function loadAmtCompare() {
   }
 }
 
-// ===== 每日复盘 =====
-function generateReview() {
-  const date = new Date().toLocaleDateString('zh-CN');
-  let md = `# 市场行情复盘 - ${date}\n\n`;
-  
-  // 客观数据
-  md += `## 一、主要指数表现\n\n`;
-  const mainIndices = ['sh000001', 'sz399001', 'sz399006', 'sh000300', 'hkHSI', 'usDJI'];
-  for (const code of mainIndices) {
-    const d = allIndices[code];
-    if (d) {
-      const cls = d.change >= 0 ? 'up' : 'down';
-      const sign = d.change >= 0 ? '+' : '';
-      md += `- **${d.name}**: ${d.price.toFixed(2)} (${sign}${d.pct.toFixed(2)}%)\n`;
-    }
-  }
-  
-  // 市场宽度
-  md += `\n## 二、市场宽度\n\n`;
-  if (breadth.total > 0) {
-    const upPct = (breadth.up / breadth.total * 100).toFixed(1);
-    md += `- 上涨 **${breadth.up}** 家 / 下跌 **${breadth.down}** 家 / 平盘 ${breadth.flat} 家（全市场 ${breadth.total} 家）\n`;
-    md += `- 上涨占比 ${upPct}%\n`;
-  } else {
-    md += `- 涨跌家数暂不可用\n`;
-  }
-  if (dataStatus.limit) {
-    md += `- 涨停 **${limitStats.zt}** 家 / 跌停 **${limitStats.dt}** 家\n`;
-  }
-
-  // 商品外汇
-  md += `\n## 三、商品与汇率\n\n`;
-  const commodities = ['hf_GC', 'hf_OIL', 'hf_SI', 'hf_CL'];
-  for (const code of commodities) {
-    const d = allIndices[code];
-    if (d) {
-      const sign = d.change >= 0 ? '+' : '';
-      md += `- **${d.name}**: ${d.price.toFixed(2)} (${sign}${d.pct.toFixed(2)}%)\n`;
-    }
-  }
-  
-  // 板块表现（allSectors 为原始顺序，这里自行排序，不能依赖上游）
-  md += `\n## 四、板块涨跌前五\n\n`;
-  const byPct = [...allSectors].sort((a, b) => a.pct - b.pct);
-  md += `### 涨幅前五\n`;
-  byPct.slice(-5).reverse().forEach((s, i) => {
-    md += `${i+1}. ${s.name}: ${s.pct >= 0 ? '+' : ''}${s.pct.toFixed(2)}%\n`;
-  });
-  md += `\n### 跌幅前五\n`;
-  byPct.slice(0, 5).forEach((s, i) => {
-    md += `${i+1}. ${s.name}: ${s.pct.toFixed(2)}%\n`;
-  });
-  
-  // 推断标注
-  md += `\n## 五、主观分析（推断）\n\n`;
-  md += `> **注**：以下为基于客观数据的规则推断，不构成投资建议。\n\n`;
-  md += `- 今日市场整体表现${allIndices['sh000001']?.pct >= 0 ? '偏强' : '偏弱'}\n`;
-  md += `- 需关注北向资金流向变化\n`;
-  md += `- 建议观察成交量配合情况\n`;
-  
-  const rc = document.getElementById('reviewContent');
-  rc.textContent = md;
-  rc.dataset.generated = '1';
-  return md;
-}
-
-function copyReview() {
-  const md = document.getElementById('reviewContent').textContent;
-  navigator.clipboard.writeText(md).then(() => {
-    alert('已复制到剪贴板');
-  });
-}
-
-function downloadReview() {
-  const md = document.getElementById('reviewContent').textContent;
-  const blob = new Blob([md], {type: 'text/markdown'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `市场复盘_${new Date().toLocaleDateString('zh-CN').replace(/\//g, '-')}.md`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-// ===== 标的研究 =====
-async function searchResearch() {
-  const code = document.getElementById('researchCode').value.trim();
-  if (!code) {
-    alert('请输入股票代码');
-    return;
-  }
-  
-  const container = document.getElementById('researchResult');
-  container.innerHTML = '<div class="loading">查询中...</div>';
-  
-  try {
-    // 添加前缀
-    let fullCode = code;
-    if (!code.startsWith('sh') && !code.startsWith('sz') && !code.startsWith('hk') && !code.startsWith('us')) {
-      if (code.length === 6) {
-        fullCode = code.startsWith('6') ? 'sh' + code : 'sz' + code;
-      }
-    }
-    
-    // 调用腾讯行情（GBK 编码，必须按 GBK 解码否则中文乱码）
-    const text = await fetchGBK('https://qt.gtimg.cn/q=' + fullCode);
-    
-    const match = text.match(/v_\w+="([^"]+)"/);
-    if (!match) {
-      container.innerHTML = '<div class="error">未找到该股票，请检查代码是否正确</div>';
-      return;
-    }
-    
-    const fields = match[1].split('~');
-    if (fields.length < 47) {
-      container.innerHTML = '<div class="error">数据解析失败</div>';
-      return;
-    }
-    
-    // A股个股字段：33最高 34最低 37成交额(万元) 39市盈率 45总市值 46市净率
-    const name = fields[1];
-    const price = parseFloat(fields[3]) || 0;
-    const preclose = parseFloat(fields[4]) || 0;
-    const change = price - preclose;
-    const pct = preclose ? (change / preclose * 100) : 0;
-    const high = parseFloat(fields[33]) || price;
-    const low = parseFloat(fields[34]) || price;
-    const open = parseFloat(fields[5]) || price;
-    const volume = parseFloat(fields[6]) || 0;
-    const amount = parseFloat(fields[37]) || 0;      // 万元
-    const pe = parseFloat(fields[39]) || 0;
-    const pb = parseFloat(fields[46]) || 0;
-    const totalMarketCap = parseFloat(fields[45]) || 0;  // 亿元
-    
-    const cls = change >= 0 ? 'up' : 'down';
-    const sign = change >= 0 ? '+' : '';
-    
-    container.innerHTML = `
-      <div style="margin-bottom:20px;">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
-          <div>
-            <div style="font-size:20px;font-weight:700;">${name}</div>
-            <div style="color:var(--text2);font-size:12px;">${fullCode.toUpperCase()}</div>
-          </div>
-          <div style="margin-left:auto;text-align:right;">
-            <div class="quote-price ${cls}" style="font-size:28px;">${price.toFixed(2)}</div>
-            <div class="quote-chg ${cls}" style="font-size:16px;">${sign}${change.toFixed(2)} (${sign}${pct.toFixed(2)}%)</div>
-          </div>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px;">
-          <div class="card" style="padding:12px;">
-            <div class="quote-name">今开</div>
-            <div style="font-size:16px;font-weight:600;">${open.toFixed(2)}</div>
-          </div>
-          <div class="card" style="padding:12px;">
-            <div class="quote-name">最高</div>
-            <div style="font-size:16px;font-weight:600;color:var(--red);">${high.toFixed(2)}</div>
-          </div>
-          <div class="card" style="padding:12px;">
-            <div class="quote-name">最低</div>
-            <div style="font-size:16px;font-weight:600;color:var(--green);">${low.toFixed(2)}</div>
-          </div>
-          <div class="card" style="padding:12px;">
-            <div class="quote-name">昨收</div>
-            <div style="font-size:16px;font-weight:600;">${preclose.toFixed(2)}</div>
-          </div>
-          <div class="card" style="padding:12px;">
-            <div class="quote-name">成交量</div>
-            <div style="font-size:16px;font-weight:600;">${(volume/10000).toFixed(0)}万手</div>
-          </div>
-          <div class="card" style="padding:12px;">
-            <div class="quote-name">成交额</div>
-            <div style="font-size:16px;font-weight:600;">${(amount/1e4).toFixed(2)}亿</div>
-          </div>
-          <div class="card" style="padding:12px;">
-            <div class="quote-name">PE(动)</div>
-            <div style="font-size:16px;font-weight:600;">${pe.toFixed(2)}</div>
-          </div>
-          <div class="card" style="padding:12px;">
-            <div class="quote-name">PB</div>
-            <div style="font-size:16px;font-weight:600;">${pb.toFixed(2)}</div>
-          </div>
-        </div>
-      </div>
-      
-      <div style="display:flex;gap:12px;margin-top:20px;">
-        <button class="btn btn-primary" onclick="collectStockToNotes('${name}(${fullCode})')">⭐ 收藏到研究心得</button>
-        <button class="btn" onclick="addStockToWatch('${fullCode}','${name}')">👁 加入自选</button>
-      </div>
-    `;
-    
-  } catch(e) {
-    container.innerHTML = `<div class="error">查询失败: ${e.message}</div>`;
-  }
-}
-
-function searchByName() {
-  alert('名称搜索功能开发中，请使用股票代码查询');
-}
-
-function collectStockToNotes(title) {
-  const note = {
-    id: Date.now(),
-    type: 'collect',
-    title: title,
-    content: '【标的研究收藏】\n' + new Date().toLocaleString('zh-CN'),
-    tags: ['研究'],
-    createdAt: Date.now()
-  };
-  saveNoteDirect(note);
-  alert('已收藏到研究心得');
-  renderNotes();
-}
-
-function addStockToWatch(code, name) {
-  const watches = JSON.parse(localStorage.getItem('wb_market_dashboard_watches') || '[]');
-  if (watches.find(w => w.code === code)) {
-    alert('已在自选列表中');
-    return;
-  }
-  watches.push({code, name, addedAt: Date.now()});
-  localStorage.setItem('wb_market_dashboard_watches', JSON.stringify(watches));
-  alert(`已添加 ${name} 到自选列表`);
-}
-
-// ===== 研究心得 =====
-function renderNotes() {
-  const tagFilter = document.getElementById('noteTagFilter').value;
-  const search = document.getElementById('noteSearch').value.toLowerCase();
-  
-  let allNotes = JSON.parse(localStorage.getItem(NOTE_KEY) || '[]');
-  
-  // 从资料库加载（如果已同步）
-  const dbNotes = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
-  allNotes = [...dbNotes, ...allNotes.filter(n => !dbNotes.find(d => d.id === n.id))];
-  
-  if (tagFilter) {
-    allNotes = allNotes.filter(n => n.tags?.includes(tagFilter));
-  }
-  if (search) {
-    allNotes = allNotes.filter(n => n.title?.toLowerCase().includes(search) || n.content?.toLowerCase().includes(search));
-  }
-  
-  allNotes.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  
-  const container = document.getElementById('notesList');
-  if (allNotes.length === 0) {
-    container.innerHTML = '<div class="loading">暂无研究心得，点击上方「+ 新建」添加</div>';
-    return;
-  }
-  
-  container.innerHTML = allNotes.map(n => `
-    <div style="padding: 16px 0; border-bottom: 1px solid var(--border);">
-      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
-        <span class="tag ${n.type === 'collect' ? 'tag-yellow' : 'tag-blue'}">${n.type === 'collect' ? '收藏' : '心得'}</span>
-        <span style="color:var(--text2);font-size:11px;">${new Date(n.createdAt).toLocaleString('zh-CN')}</span>
-      </div>
-      <div style="font-size:15px;font-weight:600;margin-bottom:8px;">${n.title}</div>
-      <div style="color:var(--text2);font-size:12px;margin-bottom:8px;">${n.tags?.map(t => `<span class="tag tag-green">${t}</span>`).join('')}</div>
-      <div style="color:var(--text);font-size:13px;line-height:1.6;">${n.content?.substring(0, 150)}${n.content?.length > 150 ? '...' : ''}</div>
-      <div style="margin-top:12px;display:flex;gap:8px;">
-        <button class="btn" style="padding:2px 8px;font-size:11px;" onclick="editNote(${n.id})">编辑</button>
-        <button class="btn" style="padding:2px 8px;font-size:11px;" onclick="deleteNote(${n.id})">删除</button>
-      </div>
-    </div>
-  `).join('');
-}
-
-function showAddNote() {
-  document.getElementById('noteModal').classList.add('show');
-}
-
-function closeNoteModal() {
-  document.getElementById('noteModal').classList.remove('show');
-  document.getElementById('noteTitle').value = '';
-  document.getElementById('noteContent').value = '';
-  document.getElementById('noteTags').value = '';
-}
-
-function saveNote() {
-  const note = {
-    id: Date.now(),
-    type: document.getElementById('noteType').value,
-    title: document.getElementById('noteTitle').value.trim(),
-    content: document.getElementById('noteContent').value.trim(),
-    tags: document.getElementById('noteTags').value.split(',').map(t => t.trim()).filter(Boolean),
-    createdAt: Date.now()
-  };
-  saveNoteDirect(note);
-  closeNoteModal();
-  renderNotes();
-}
-
-function saveNoteDirect(note) {
-  const allNotes = JSON.parse(localStorage.getItem(NOTE_KEY) || '[]');
-  allNotes.unshift(note);
-  localStorage.setItem(NOTE_KEY, JSON.stringify(allNotes));
-  
-  // 同时同步到资料库（如果已建立连接）
-  syncToDB(note);
-}
-
-function syncToDB(note) {
-  // TODO: 调用资料库 API 同步
-  const dbNotes = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
-  dbNotes.push(note);
-  localStorage.setItem(DB_KEY, JSON.stringify(dbNotes));
-}
-
-function editNote(id) {
-  const allNotes = JSON.parse(localStorage.getItem(NOTE_KEY) || '[]');
-  const note = allNotes.find(n => n.id === id);
-  if (!note) return;
-  document.getElementById('noteTitle').value = note.title;
-  document.getElementById('noteContent').value = note.content;
-  document.getElementById('noteTags').value = note.tags?.join(',');
-  document.getElementById('noteModal').classList.add('show');
-}
-
-function deleteNote(id) {
-  if (!confirm('确定删除这条研究心得？')) return;
-  let allNotes = JSON.parse(localStorage.getItem(NOTE_KEY) || '[]');
-  allNotes = allNotes.filter(n => n.id !== id);
-  localStorage.setItem(NOTE_KEY, JSON.stringify(allNotes));
-  renderNotes();
-}
-
 // ===== 工具函数 =====
 function switchView(view) {
   document.querySelectorAll('.content').forEach(el => el.style.display = 'none');
@@ -2433,12 +2048,6 @@ function switchView(view) {
   document.querySelectorAll('.nav-item').forEach(el => {
     el.classList.toggle('active', el.dataset.view === view);
   });
-
-  if (view === 'review') {
-    // 已有内容不重复生成；首次进入且未生成时自动生成
-    const rc = document.getElementById('reviewContent');
-    if (rc && !rc.dataset.generated) generateReview();
-  }
 }
 
 function setPeriod(period) {
