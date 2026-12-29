@@ -1,20 +1,20 @@
 {
-  "updated": 1798505688625,
+  "updated": 1798530933953,
   "source": "eastmoney",
   "items": {
     "jpN225": {
       "name": "日经225",
-      "price": 60391.72,
+      "price": 60755.81,
       "preclose": 59947.27,
-      "change": 444.45,
-      "pct": 0.74
+      "change": 808.54,
+      "pct": 1.35
     },
     "krKOSPI": {
       "name": "韩国KOSPI",
-      "price": 5202.19,
+      "price": 5238.44,
       "preclose": 5139.09,
-      "change": 63.1,
-      "pct": 1.23
+      "change": 99.35,
+      "pct": 1.93
     }
   }
 }
